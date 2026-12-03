@@ -96,6 +96,7 @@ news:
       email: true      # emails you each new one
     - name: "Action Network Kalshi picks"
       query: 'kalshi (trades OR markets OR picks) site:actionnetwork.com'
+      title_must_include: "kalshi"
 
 # ---- Social apps (no public feed, so these are one-tap shortcuts on the dashboard) ----
 social_links:
