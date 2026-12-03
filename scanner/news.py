@@ -84,7 +84,19 @@ def refresh(cfg: dict, st: dict, now: pd.Timestamp, fetch=None) -> list[dict]:
     if errors:
         n["error"] = "; ".join(errors)
         log.warning("news errors: %s", n["error"])
-    n["items"] = sorted(new + n["items"], key=lambda i: i.get("time") or "", reverse=True)[:KEEP]
+    rules = {s["name"]: s for s in sources}
+
+    def still_ok(i):  # re-apply current filters, so config changes also clean up saved items
+        s = rules.get(i.get("feed"))
+        if not s:
+            return False
+        low = i["title"].lower()
+        return (not any(w in low for w in exclude)
+                and (not s.get("title_must_include") or s["title_must_include"].lower() in low))
+
+    n["items"] = sorted([i for i in new + n["items"] if still_ok(i)],
+                        key=lambda i: i.get("time") or "", reverse=True)[:KEEP]
+    new = [i for i in new if still_ok(i)]
     # First successful run: don't email a pile of old articles, just remember them.
     if not n["seeded"]:
         n["seeded"] = not errors or bool(n["items"])
