@@ -5,7 +5,12 @@ name: scan
 on:
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}      # lets you run it by hand: Actions tab -> scan -> Run workflow
+  workflow_dispatch:         # lets you run it by hand: Actions tab -> scan -> Run workflow
+    inputs:
+      test_email:
+        description: "Only send a test email (no scan)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write            # save state to the `data` branch
@@ -30,7 +35,16 @@ jobs:
       - name: Install
         run: pip install -r requirements.txt
 
+      - name: Send test email
+        if: inputs.test_email
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+        run: python -m scanner.scan --test-email
+
       - name: Load saved state
+        if: ${{ !inputs.test_email }}
         run: |
           mkdir -p out
           if git fetch --depth=1 origin data 2>/dev/null; then
@@ -38,6 +52,7 @@ jobs:
           fi
 
       - name: Scan markets
+        if: ${{ !inputs.test_email }}
         env:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
@@ -49,6 +64,7 @@ jobs:
         run: python -m scanner.scan --state-dir out
 
       - name: Save state and dashboard data
+        if: ${{ !inputs.test_email }}
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
