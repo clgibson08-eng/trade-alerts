@@ -611,8 +611,22 @@ def main(argv=None):
     ap.add_argument("--state-dir", default="out")
     ap.add_argument("--dry-run", action="store_true", help="print emails instead of sending")
     ap.add_argument("--now", help="pretend it's this time (ET), for testing")
+    ap.add_argument("--test-email", action="store_true", help="send one test email and stop")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s", stream=sys.stdout)
+
+    if args.test_email:
+        if not notify.enabled():
+            sys.exit("Email secrets are missing: need GMAIL_ADDRESS, GMAIL_APP_PASSWORD and ALERT_TO.")
+        ok = notify.send("✅ Trade Alerts test email",
+                         "Your email alerts are set up correctly.\n\nYou'll get BUY / SELL / STOP alerts, "
+                         "a 9:00 AM summary and a 4:15 PM recap here."
+                         + (f"\n\nDashboard: {dashboard_url()}" if dashboard_url() else ""),
+                         kind="SUMMARY", sms_text="Trade Alerts test: texts work too.")
+        if not ok:
+            sys.exit("Test email FAILED. Check the error above (usually a wrong app password or Gmail address).")
+        print("Test email sent.")
+        return
 
     cfg = yaml.safe_load(open(args.config))
     out = Path(args.state_dir)
