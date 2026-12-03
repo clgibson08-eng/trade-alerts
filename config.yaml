@@ -1,0 +1,103 @@
+# ============================================================
+#  Trade Alerts: advice only. This app NEVER places trades.
+#  It watches 5 markets, emails you buy / sell / stop alerts,
+#  and publishes a phone dashboard.
+#
+#  Private values (email password, account size, API keys) are NOT here.
+#  They go in GitHub Secrets. This repo is public, so keep this file free of secrets.
+# ============================================================
+
+# ---- Markets ----------------------------------------------------
+# Each market is followed through the ETF most people actually trade on Robinhood.
+instruments:
+  SP500:   {symbol: SPY,     name: "S&P 500",  asset: equity, strategy: mean_reversion}
+  NASDAQ:  {symbol: QQQ,     name: "Nasdaq",   asset: equity, strategy: mean_reversion}
+  BITCOIN: {symbol: BTC-USD, name: "Bitcoin",  asset: crypto, strategy: momentum_breakout}
+  GOLD:    {symbol: GLD,     name: "Gold",     asset: equity, strategy: trend_following}
+  OIL:     {symbol: USO,     name: "Oil",      asset: equity, strategy: trend_following}
+
+# ---- Strategies (same rules as the trading bot) -----------------
+strategies:
+  mean_reversion:            # S&P 500 + Nasdaq, 15-minute candles
+    timeframe: 15m
+    lookback: 20             # bars for the mean / std-dev
+    entry_z: -2.0            # buy when price is 2 std-devs below the mean
+    exit_z: 0.0              # sell when it snaps back to the mean
+    rsi_len: 2
+    rsi_max: 10              # confirm the stretch with a very oversold RSI(2)
+    max_bars_in_trade: 16    # give up after 4 hours
+    no_entry_first_minutes: 15
+    no_entry_last_minutes: 30
+    flatten_minutes_before_close: 15   # always out by 3:45 PM ET
+  momentum_breakout:         # Bitcoin, 1-hour candles
+    timeframe: 1h
+    breakout_len: 20         # close above the prior 20-bar high
+    exit_len: 10             # exit on close below the prior 10-bar low
+    atr_len: 14
+    atr_expansion: 1.0       # volatility must be expanding
+    volume_mult: 1.2         # breakout volume vs 20-bar average
+  trend_following:           # Gold + Oil, 4-hour candles
+    timeframe: 4h
+    fast_ema: 20
+    slow_ema: 50
+    adx_len: 14
+    adx_min: 20              # only when a real trend exists
+
+# ---- Risk (used to size every suggestion) ------------------------
+risk:
+  stop_loss_pct: 0.01        # HARD 1% stop on every trade idea, no exceptions
+  risk_per_trade_pct: 0.005  # loss at the stop <= 0.5% of your account
+  target_daily_vol_pct: 0.006  # volatility sizing: calmer market -> bigger size
+  vol_lookback_days: 14
+  intraday_vol_weight: true  # wild day so far -> size down further
+  max_position_pct: 0.40
+  max_gross_exposure_pct: 1.00
+  daily_loss_limit_pct: 0.03 # model down 3% on the day -> no new ideas until tomorrow
+  max_trades_per_symbol_per_day: 6
+  slippage_bps: {equity: 2, crypto: 15}
+
+correlation:
+  lookback_days: 60
+  block_above: 0.80          # no new idea if >0.80 correlated with an open one
+  halve_above: 0.50          # half size between 0.50 and 0.80
+  max_correlated_cluster_pct: 0.60
+
+# ---- Alerts -----------------------------------------------------
+alerts:
+  morning_summary: "09:00"   # ET, weekdays
+  evening_summary: "16:15"   # ET, weekdays
+  weekend_bitcoin_summary: true   # Sat/Sun morning summary for Bitcoin only
+  stale_after_minutes: 45    # dashboard warns if the scanner hasn't run in this long
+
+# ---- Trader feed (X / Twitter) ----------------------------------
+# Needs an X API bearer token in GitHub Secrets (X_BEARER_TOKEN). X charges per post read
+# (about half a cent each), so there's a hard daily cap below.
+# Without a token the dashboard still shows these accounts as one-tap links.
+x_feed:
+  accounts:
+    - j50148620
+    - userx_kalshi
+    # add more handles here, without the @
+  refresh_minutes: 60
+  max_posts_per_day: 100     # hard spending cap: 100 posts = about $0.50/day
+  highlight_terms: ["$SPY", "$QQQ", "$BTC", "bitcoin", "gold", "$GLD", "oil", "$USO", "$CL", "$GC", "$ES", "$NQ", "nasdaq", "s&p"]
+
+# ---- Kalshi picks (Action Network) ------------------------------
+# Free. Pulled through Google News search feeds, checked about once an hour.
+news:
+  refresh_minutes: 60
+  max_age_days: 21
+  exclude_words: ["promo code", "referral code", "bonus"]   # skip sign-up ads
+  sources:
+    - name: "Kalshi Trade of the Day"
+      query: '"Kalshi Trade of the Day" site:actionnetwork.com'
+      title_must_include: "trade of the day"
+      pin: true        # shown at the top of the Picks tab
+      email: true      # emails you each new one
+    - name: "Action Network Kalshi picks"
+      query: 'kalshi (trades OR markets OR picks) site:actionnetwork.com'
+
+# ---- Social apps (no public feed, so these are one-tap shortcuts on the dashboard) ----
+social_links:
+  - {name: "Kalshi Social", url: "https://kalshi.com", note: "Opens Kalshi; tap the Social tab"}
+  - {name: "Robinhood Social", url: "https://applink.robinhood.com/u/social", note: "Opens the Social feed in the Robinhood app"}
