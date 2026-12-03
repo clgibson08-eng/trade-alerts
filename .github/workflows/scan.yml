@@ -1,0 +1,68 @@
+name: scan
+
+# Runs the scanner about every 5 minutes. GitHub's schedule is "best effort":
+# runs can start a few minutes late, and occasionally 15+ minutes late when GitHub is busy.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}      # lets you run it by hand: Actions tab -> scan -> Run workflow
+
+permissions:
+  contents: write            # save state to the `data` branch
+  actions: write             # keep this schedule from being auto-disabled
+
+concurrency:
+  group: scan
+  cancel-in-progress: false  # never run two scans at once (they'd fight over state)
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Load saved state
+        run: |
+          mkdir -p out
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git show origin/data:state.json > out/state.json 2>/dev/null || rm -f out/state.json
+          fi
+
+      - name: Scan markets
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+          ACCOUNT_SIZE: ${{ secrets.ACCOUNT_SIZE }}
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+        run: python -m scanner.scan --state-dir out
+
+      - name: Save state and dashboard data
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name "trade-alerts-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json data.json
+          git commit -qm "scan $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+
+      - name: Keep the schedule alive
+        # GitHub turns off scheduled workflows after 60 days without repo activity.
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/scan.yml/enable" >/dev/null || true
