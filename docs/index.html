@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trade Alerts</title>
+<meta name="description" content="Buy, sell and stop alerts for S&P 500, Nasdaq, Bitcoin, gold and oil, with a trade journal and trader feed.">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trade Alerts">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --surface2:#eef0f3; --line:#e2e5ea; --text:#111418; --muted:#5f6b7a; --faint:#8b96a5;
+  --green:#0f9d58; --green-bg:#e3f5eb; --red:#d93025; --red-bg:#fce8e6; --blue:#1a73e8; --blue-bg:#e3edfc;
+  --amber:#b26a00; --amber-bg:#fff2d6; --violet:#6e4bd8; --violet-bg:#eee8fd;
+  --accent:#1a73e8; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --r:14px; --tab-h:64px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117; --surface:#161b22; --surface2:#1f2630; --line:#2a313c; --text:#e8edf3; --muted:#9aa6b4; --faint:#6c7786;
+    --green:#3fcf7f; --green-bg:#11301f; --red:#ff6b61; --red-bg:#3a1513; --blue:#6ea8ff; --blue-bg:#14243d;
+    --amber:#f2b84b; --amber-bg:#3a2a0c; --violet:#a98bff; --violet-bg:#261d45;
+    --accent:#6ea8ff; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1f2630; --line:#2a313c; --text:#e8edf3; --muted:#9aa6b4; --faint:#6c7786;
+  --green:#3fcf7f; --green-bg:#11301f; --red:#ff6b61; --red-bg:#3a1513; --blue:#6ea8ff; --blue-bg:#14243d;
+  --amber:#f2b84b; --amber-bg:#3a2a0c; --violet:#a98bff; --violet-bg:#261d45;
+  --accent:#6ea8ff; --shadow:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+  padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px);min-height:100vh;overflow-x:hidden}
+.num{font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:750;letter-spacing:-.01em;flex:1;display:flex;align-items:center;gap:8px}
+.logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#1a73e8,#0f9d58);display:grid;place-items:center}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.pill.live{background:var(--green-bg);color:var(--green)}
+.pill.stale{background:var(--amber-bg);color:var(--amber)}
+.pill.demo{background:var(--violet-bg);color:var(--violet)}
+.iconbtn{border:0;background:var(--surface2);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.iconbtn svg{width:18px;height:18px}
+main{max-width:720px;margin:0 auto;padding:14px 16px}
+.view{display:none}.view.on{display:block}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 4px 8px;font-weight:700}
+h2:first-child{margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin-bottom:10px}
+.banner{border-radius:12px;padding:11px 13px;margin-bottom:12px;font-size:14px}
+.banner.warn{background:var(--amber-bg);color:var(--amber)}
+.banner.info{background:var(--violet-bg);color:var(--violet)}
+.banner.bad{background:var(--red-bg);color:var(--red)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.small{font-size:13px}.tiny{font-size:12px}
+.chip{display:inline-flex;align-items:center;font-size:11.5px;font-weight:750;letter-spacing:.03em;padding:3px 8px;border-radius:7px}
+.BUY{background:var(--green-bg);color:var(--green)}.SELL{background:var(--blue-bg);color:var(--blue)}
+.STOP{background:var(--red-bg);color:var(--red)}.RISK{background:var(--amber-bg);color:var(--amber)}
+.SKIP{background:var(--surface2);color:var(--muted)}.PICK{background:var(--violet-bg);color:var(--violet)}.SUMMARY{background:var(--violet-bg);color:var(--violet)}
+.up{color:var(--green)}.down{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:var(--shadow);min-width:0}
+.stat b{display:block;font-size:17px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:11.5px;color:var(--muted)}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}}
+.idea .sym{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.levels div{background:var(--surface2);border-radius:10px;padding:7px 9px}
+.levels span{display:block;font-size:11.5px;color:var(--muted)}
+.levels b{font-size:15px}
+.bar{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:10px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.btn{border:0;border-radius:10px;text-decoration:none;display:inline-block;padding:9px 14px;font-weight:650;cursor:pointer;background:var(--surface2);color:var(--text)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.green{background:var(--green);color:#fff}
+.btn.sm{padding:6px 11px;font-size:13.5px}
+.btn:disabled{opacity:.5}
+.alert{display:block;padding:12px 14px}
+.alert summary{list-style:none;cursor:pointer}
+.alert summary::-webkit-details-marker{display:none}
+.alert .t{font-weight:650;margin-top:4px;word-break:break-word}
+.alert pre{white-space:pre-wrap;font:14px/1.5 inherit;font-family:inherit;margin:10px 0 4px;color:var(--text);background:var(--surface2);padding:10px 12px;border-radius:10px}
+.mkt .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mkt .name{font-weight:750;font-size:16px}
+.mkt .px{font-size:19px;font-weight:750;text-align:right}
+.spark{width:100%;height:84px;display:block;margin:8px 0 6px}
+.meter{display:flex;align-items:center;gap:8px;margin-top:6px}
+.meter .bar{flex:1;margin:0}
+.corr{width:100%;border-collapse:separate;border-spacing:3px;font-size:12.5px}
+.corr td,.corr th{text-align:center;padding:6px 2px;border-radius:6px}
+.corr th{color:var(--muted);font-weight:650}
+.empty{text-align:center;color:var(--muted);padding:26px 12px}
+.post .who{font-weight:700}
+.post .text{margin:6px 0 8px;white-space:pre-wrap;word-break:break-word}
+.av{width:36px;height:36px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-weight:750;color:var(--muted);flex:none;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.tag{font-size:11.5px;background:var(--blue-bg);color:var(--blue);padding:2px 7px;border-radius:6px;margin-right:4px;font-weight:650}
+.seg{display:flex;background:var(--surface2);border-radius:10px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;padding:7px;border-radius:8px;font-weight:650;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl td{padding:9px 4px;border-top:1px solid var(--line);vertical-align:top}
+.tbl tr:first-child td{border-top:0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);
+  display:flex;padding-bottom:env(safe-area-inset-bottom);height:calc(var(--tab-h) + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-size:11.5px;font-weight:650;color:var(--faint);cursor:pointer;position:relative}
+nav button svg{width:23px;height:23px}
+nav button.on{color:var(--accent)}
+nav .dot{position:absolute;top:9px;left:calc(50% + 7px);min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;display:none;place-items:center;padding:0 4px}
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100vw - 24px));background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px}
+.dlg h3{margin:0 0 12px;font-size:18px}
+label.f{display:block;margin-bottom:10px;font-size:13px;color:var(--muted);font-weight:600}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;padding:10px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:var(--text)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+label.f input,label.f select{min-width:0}
+.hint{font-size:12.5px;color:var(--muted);margin:-4px 0 10px}
+.toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;transition:.25s;z-index:50;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.disclaimer{font-size:12px;color:var(--faint);text-align:center;margin:26px 10px 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="logo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></span>Trade Alerts</h1>
+  <span id="status" class="pill">Loading…</span>
+  <button class="iconbtn" id="refreshBtn" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  <button class="iconbtn" id="settingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<main>
+  <div id="banners"></div>
+
+  <section id="v-signals" class="view on">
+    <div class="stats" id="modelStats"></div>
+    <h2>Open trade ideas</h2>
+    <div id="ideas"></div>
+    <h2>Alerts</h2>
+    <div class="seg" id="alertFilter">
+      <button data-f="all" class="on">All</button><button data-f="trade">Buy/Sell/Stop</button><button data-f="SUMMARY">Summaries</button>
+    </div>
+    <div id="alerts"></div>
+  </section>
+
+  <section id="v-markets" class="view">
+    <div id="markets"></div>
+    <h2>Moving together (60-day correlation)</h2>
+    <div class="card"><div id="corr"></div>
+      <p class="tiny muted" style="margin:8px 2px 0">Above 0.80: only one idea at a time. 0.50–0.80: the second idea gets half size.</p></div>
+  </section>
+
+  <section id="v-journal" class="view">
+    <div class="stats" id="jStats"></div>
+    <div class="card" id="jChartCard" style="margin-top:10px"><div class="row between"><b>Your realized P&amp;L</b><span class="tiny muted" id="jChartNote"></span></div><div id="jChart"></div></div>
+    <div class="row between" style="margin:18px 4px 8px">
+      <h2 style="margin:0">Open trades</h2>
+      <button class="btn primary sm" id="addTradeBtn">+ Add trade</button>
+    </div>
+    <div id="jOpen"></div>
+    <h2>Closed trades</h2>
+    <div id="jClosed"></div>
+    <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" id="exportBtn">Export backup</button>
+      <label class="btn sm" style="display:inline-block">Import backup<input type="file" id="importFile" accept="application/json" hidden></label>
+    </div>
+    <p class="tiny muted" style="margin:10px 2px">Your journal is saved on this device only. Export a backup now and then.
+      On iPhone, add this page to your Home Screen so Safari doesn't clear it.</p>
+  </section>
+
+  <section id="v-feed" class="view">
+    <div class="seg" id="feedTab"><button data-f="x" class="on">Traders on X</button><button data-f="picks">Kalshi picks</button><button data-f="apps">Social apps</button></div>
+    <div id="feed"></div>
+  </section>
+
+  <p class="disclaimer">Advice only. This app never places trades. Signals come from simple rules, not a guarantee. Not financial advice.</p>
+</main>
+
+<nav>
+  <button data-v="signals" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>Signals<span class="dot" id="dotSignals"></span></button>
+  <button data-v="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>Markets</button>
+  <button data-v="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5A2.5 2.5 0 0 1 4 19.5"/></svg>Journal</button>
+  <button data-v="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Feed</button>
+</nav>
+
+<dialog id="tradeDlg"><form class="dlg" method="dialog" id="tradeForm">
+  <h3 id="tradeTitle">Log a trade</h3>
+  <div class="grid2">
+    <label class="f">Market<select name="symbol" id="tSymbol"></select></label>
+    <label class="f">Date &amp; time<input name="opened" type="datetime-local" required></label>
+  </div>
+  <div class="grid2">
+    <label class="f">Your fill price<input name="entry" type="number" step="any" inputmode="decimal" required></label>
+    <label class="f">Quantity<input name="qty" type="number" step="any" inputmode="decimal" required></label>
+  </div>
+  <p class="hint" id="tSizeHint"></p>
+  <label class="f">Stop price<input name="stop" type="number" step="any" inputmode="decimal"></label>
+  <p class="hint">Filled in at 1% below your fill. Place it as a stop order at your broker.</p>
+  <label class="f">Note<input name="note" placeholder="optional"></label>
+  <input type="hidden" name="alert">
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:6px">
+    <button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn green" value="ok">Save trade</button>
+  </div>
+</form></dialog>
+
+<dialog id="closeDlg"><form class="dlg" method="dialog" id="closeForm">
+  <h3 id="closeTitle">Close trade</h3>
+  <div class="grid2">
+    <label class="f">Exit price<input name="exit" type="number" step="any" inputmode="decimal" required></label>
+    <label class="f">Date &amp; time<input name="closed" type="datetime-local" required></label>
+  </div>
+  <p class="hint" id="closeHint"></p>
+  <div class="row between" style="margin-top:6px">
+    <button class="btn sm" value="delete" formnovalidate style="color:var(--red)">Delete trade</button>
+    <div class="row" style="gap:8px"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">Close trade</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="setDlg"><form class="dlg" method="dialog" id="setForm">
+  <h3>Settings</h3>
+  <label class="f">Account size ($)<input name="acct" type="number" step="any" inputmode="decimal" placeholder="e.g. 2000"></label>
+  <p class="hint">Used to turn suggested sizes into dollars and shares on this page. Stays on this device.</p>
+  <label class="f">Theme<select name="theme"><option value="">Match phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label class="f">Data address (advanced)<input name="url" placeholder="filled in automatically on GitHub Pages"></label>
+  <p class="hint">Leave blank. Only change this if the dashboard can't find your scanner's data.</p>
+  <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">Save</button></div>
+</form></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script id="demo-data" type="application/json">{"generated":"2026-12-03 11:44:00-04:00","stale_after_minutes":45,"stop_loss_pct":0.01,"markets":[{"symbol":"SPY","name":"S&P 500","asset":"equity","strategy":"mean_reversion","strategy_label":"Mean reversion","timeframe":"15m","price":629.472723,"change":-0.007322,"updated":"2026-12-03 11:44:00-04:00","source":"synthetic","status":"Buy zone below $628.47 (z -2.02, needs -2.0; RSI 21, needs \u226410)","closeness":1.0,"info":{"z":-2.016599,"rsi":20.833002,"mean":632.296418,"buy_below":628.471294},"chart":{"t":["2026-11-27 07:54:00-04:00","2026-11-27 08:09:00-04:00","2026-11-27 08:24:00-04:00","2026-11-27 08:39:00-04:00","2026-11-27 08:54:00-04:00","2026-11-27 09:09:00-04:00","2026-11-27 09:24:00-04:00","2026-11-27 09:39:00-04:00","2026-11-27 09:54:00-04:00","2026-11-27 10:09:00-04:00","2026-11-27 10:24:00-04:00","2026-11-27 10:39:00-04:00","2026-11-27 10:54:00-04:00","2026-11-27 11:09:00-04:00","2026-11-27 11:24:00-04:00","2026-11-27 11:39:00-04:00","2026-11-27 11:54:00-04:00","2026-11-27 12:09:00-04:00","2026-11-27 12:24:00-04:00","2026-11-30 06:09:00-04:00","2026-11-30 06:24:00-04:00","2026-11-30 06:39:00-04:00","2026-11-30 06:54:00-04:00","2026-11-30 07:09:00-04:00","2026-11-30 07:24:00-04:00","2026-11-30 07:39:00-04:00","2026-11-30 07:54:00-04:00","2026-11-30 08:09:00-04:00","2026-11-30 08:24:00-04:00","2026-11-30 08:39:00-04:00","2026-11-30 08:54:00-04:00","2026-11-30 09:09:00-04:00","2026-11-30 09:24:00-04:00","2026-11-30 09:39:00-04:00","2026-11-30 09:54:00-04:00","2026-11-30 10:09:00-04:00","2026-11-30 10:24:00-04:00","2026-11-30 10:39:00-04:00","2026-11-30 10:54:00-04:00","2026-11-30 11:09:00-04:00","2026-11-30 11:24:00-04:00","2026-11-30 11:39:00-04:00","2026-11-30 11:54:00-04:00","2026-11-30 12:09:00-04:00","2026-11-30 12:24:00-04:00","2026-12-01 06:09:00-04:00","2026-12-01 06:24:00-04:00","2026-12-01 06:39:00-04:00","2026-12-01 06:54:00-04:00","2026-12-01 07:09:00-04:00","2026-12-01 07:24:00-04:00","2026-12-01 07:39:00-04:00","2026-12-01 07:54:00-04:00","2026-12-01 08:09:00-04:00","2026-12-01 08:24:00-04:00","2026-12-01 08:39:00-04:00","2026-12-01 08:54:00-04:00","2026-12-01 09:09:00-04:00","2026-12-01 09:24:00-04:00","2026-12-01 09:39:00-04:00","2026-12-01 09:54:00-04:00","2026-12-01 10:09:00-04:00","2026-12-01 10:24:00-04:00","2026-12-01 10:39:00-04:00","2026-12-01 10:54:00-04:00","2026-12-01 11:09:00-04:00","2026-12-01 11:24:00-04:00","2026-12-01 11:39:00-04:00","2026-12-01 11:54:00-04:00","2026-12-01 12:09:00-04:00","2026-12-01 12:24:00-04:00","2026-12-02 06:09:00-04:00","2026-12-02 06:24:00-04:00","2026-12-02 06:39:00-04:00","2026-12-02 06:54:00-04:00","2026-12-02 07:09:00-04:00","2026-12-02 07:24:00-04:00","2026-12-02 07:39:00-04:00","2026-12-02 07:54:00-04:00","2026-12-02 08:09:00-04:00","2026-12-02 08:24:00-04:00","2026-12-02 08:39:00-04:00","2026-12-02 08:54:00-04:00","2026-12-02 09:09:00-04:00","2026-12-02 09:24:00-04:00","2026-12-02 09:39:00-04:00","2026-12-02 09:54:00-04:00","2026-12-02 10:09:00-04:00","2026-12-02 10:24:00-04:00","2026-12-02 10:39:00-04:00","2026-12-02 10:54:00-04:00","2026-12-02 11:09:00-04:00","2026-12-02 11:24:00-04:00","2026-12-02 11:39:00-04:00","2026-12-02 11:54:00-04:00","2026-12-02 12:09:00-04:00","2026-12-02 12:24:00-04:00","2026-12-03 06:09:00-04:00","2026-12-03 06:24:00-04:00","2026-12-03 06:39:00-04:00","2026-12-03 06:54:00-04:00","2026-12-03 07:09:00-04:00","2026-12-03 07:24:00-04:00","2026-12-03 07:39:00-04:00","2026-12-03 07:54:00-04:00","2026-12-03 08:09:00-04:00","2026-12-03 08:24:00-04:00","2026-12-03 08:39:00-04:00","2026-12-03 08:54:00-04:00","2026-12-03 09:09:00-04:00","2026-12-03 09:24:00-04:00","2026-12-03 09:39:00-04:00","2026-12-03 09:54:00-04:00","2026-12-03 10:09:00-04:00","2026-12-03 10:24:00-04:00","2026-12-03 10:39:00-04:00","2026-12-03 10:54:00-04:00","2026-12-03 11:09:00-04:00","2026-12-03 11:24:00-04:00","2026-12-03 11:39:00-04:00"],"c":[651.856641,651.986557,651.520146,651.949142,654.586831,654.524039,653.920327,652.751893,652.148709,652.042666,650.9432,651.021538,650.339191,652.469663,653.402588,654.289156,652.514552,652.906191,652.515815,651.021186,650.925216,649.917728,648.143652,648.963802,648.365351,649.093684,649.423757,647.412019,647.647522,647.892033,648.591346,648.156292,648.618761,648.790474,647.690524,646.227613,647.315206,648.485311,647.05219,647.691716,647.774753,648.348904,648.49538,648.440059,647.582745,649.805107,648.968322,650.65564,649.93797,649.580197,647.894658,647.853061,649.101904,647.291377,647.434309,647.683387,646.688089,646.127449,645.482305,645.160592,645.066174,644.248863,644.075217,642.579823,641.035135,641.230522,641.770512,639.653444,639.62018,639.622161,638.78252,640.525825,639.904752,641.302766,639.737607,639.814964,640.322803,639.687308,640.722488,640.880271,641.462989,641.266633,640.137995,640.384587,640.682394,641.952189,641.062021,640.60041,638.676052,638.951848,638.448841,635.636701,635.662924,638.128065,636.434603,634.841471,634.115972,633.667513,634.153888,633.729743,633.095451,633.561931,634.371829,634.852581,633.549946,632.048285,630.415242,632.670541,632.812987,633.171214,632.39866,632.761293,632.656533,634.47647,632.620407,630.729656,629.410935,628.15511,628.439547,629.472723]}},{"symbol":"QQQ","name":"Nasdaq","asset":"equity","strategy":"mean_reversion","strategy_label":"Mean reversion","timeframe":"15m","price":535.379468,"change":-0.01351,"updated":"2026-12-03 11:44:00-04:00","source":"synthetic","status":"Buy zone below $533.37 (z -1.55, needs -2.0; RSI 37, needs \u226410)","closeness":0.773,"info":{"z":-1.545707,"rsi":37.327825,"mean":537.786728,"buy_below":533.372848},"chart":{"t":["2026-11-27 07:54:00-04:00","2026-11-27 08:09:00-04:00","2026-11-27 08:24:00-04:00","2026-11-27 08:39:00-04:00","2026-11-27 08:54:00-04:00","2026-11-27 09:09:00-04:00","2026-11-27 09:24:00-04:00","2026-11-27 09:39:00-04:00","2026-11-27 09:54:00-04:00","2026-11-27 10:09:00-04:00","2026-11-27 10:24:00-04:00","2026-11-27 10:39:00-04:00","2026-11-27 10:54:00-04:00","2026-11-27 11:09:00-04:00","2026-11-27 11:24:00-04:00","2026-11-27 11:39:00-04:00","2026-11-27 11:54:00-04:00","2026-11-27 12:09:00-04:00","2026-11-27 12:24:00-04:00","2026-11-30 06:09:00-04:00","2026-11-30 06:24:00-04:00","2026-11-30 06:39:00-04:00","2026-11-30 06:54:00-04:00","2026-11-30 07:09:00-04:00","2026-11-30 07:24:00-04:00","2026-11-30 07:39:00-04:00","2026-11-30 07:54:00-04:00","2026-11-30 08:09:00-04:00","2026-11-30 08:24:00-04:00","2026-11-30 08:39:00-04:00","2026-11-30 08:54:00-04:00","2026-11-30 09:09:00-04:00","2026-11-30 09:24:00-04:00","2026-11-30 09:39:00-04:00","2026-11-30 09:54:00-04:00","2026-11-30 10:09:00-04:00","2026-11-30 10:24:00-04:00","2026-11-30 10:39:00-04:00","2026-11-30 10:54:00-04:00","2026-11-30 11:09:00-04:00","2026-11-30 11:24:00-04:00","2026-11-30 11:39:00-04:00","2026-11-30 11:54:00-04:00","2026-11-30 12:09:00-04:00","2026-11-30 12:24:00-04:00","2026-12-01 06:09:00-04:00","2026-12-01 06:24:00-04:00","2026-12-01 06:39:00-04:00","2026-12-01 06:54:00-04:00","2026-12-01 07:09:00-04:00","2026-12-01 07:24:00-04:00","2026-12-01 07:39:00-04:00","2026-12-01 07:54:00-04:00","2026-12-01 08:09:00-04:00","2026-12-01 08:24:00-04:00","2026-12-01 08:39:00-04:00","2026-12-01 08:54:00-04:00","2026-12-01 09:09:00-04:00","2026-12-01 09:24:00-04:00","2026-12-01 09:39:00-04:00","2026-12-01 09:54:00-04:00","2026-12-01 10:09:00-04:00","2026-12-01 10:24:00-04:00","2026-12-01 10:39:00-04:00","2026-12-01 10:54:00-04:00","2026-12-01 11:09:00-04:00","2026-12-01 11:24:00-04:00","2026-12-01 11:39:00-04:00","2026-12-01 11:54:00-04:00","2026-12-01 12:09:00-04:00","2026-12-01 12:24:00-04:00","2026-12-02 06:09:00-04:00","2026-12-02 06:24:00-04:00","2026-12-02 06:39:00-04:00","2026-12-02 06:54:00-04:00","2026-12-02 07:09:00-04:00","2026-12-02 07:24:00-04:00","2026-12-02 07:39:00-04:00","2026-12-02 07:54:00-04:00","2026-12-02 08:09:00-04:00","2026-12-02 08:24:00-04:00","2026-12-02 08:39:00-04:00","2026-12-02 08:54:00-04:00","2026-12-02 09:09:00-04:00","2026-12-02 09:24:00-04:00","2026-12-02 09:39:00-04:00","2026-12-02 09:54:00-04:00","2026-12-02 10:09:00-04:00","2026-12-02 10:24:00-04:00","2026-12-02 10:39:00-04:00","2026-12-02 10:54:00-04:00","2026-12-02 11:09:00-04:00","2026-12-02 11:24:00-04:00","2026-12-02 11:39:00-04:00","2026-12-02 11:54:00-04:00","2026-12-02 12:09:00-04:00","2026-12-02 12:24:00-04:00","2026-12-03 06:09:00-04:00","2026-12-03 06:24:00-04:00","2026-12-03 06:39:00-04:00","2026-12-03 06:54:00-04:00","2026-12-03 07:09:00-04:00","2026-12-03 07:24:00-04:00","2026-12-03 07:39:00-04:00","2026-12-03 07:54:00-04:00","2026-12-03 08:09:00-04:00","2026-12-03 08:24:00-04:00","2026-12-03 08:39:00-04:00","2026-12-03 08:54:00-04:00","2026-12-03 09:09:00-04:00","2026-12-03 09:24:00-04:00","2026-12-03 09:39:00-04:00","2026-12-03 09:54:00-04:00","2026-12-03 10:09:00-04:00","2026-12-03 10:24:00-04:00","2026-12-03 10:39:00-04:00","2026-12-03 10:54:00-04:00","2026-12-03 11:09:00-04:00","2026-12-03 11:24:00-04:00","2026-12-03 11:39:00-04:00"],"c":[564.261522,564.062179,563.251008,564.617524,567.129541,567.650213,566.147128,564.677634,564.833812,564.612498,563.514535,563.475792,562.498188,563.721312,564.751916,565.966662,565.229413,565.382075,565.427942,564.81852,564.632658,562.405208,560.174418,561.199233,560.673822,561.00899,562.496081,560.708041,560.322942,560.830148,560.994578,560.765931,561.778275,562.159847,560.15871,559.5445,560.696568,561.147952,558.280777,560.073781,560.541473,562.259147,561.423501,560.685403,559.484601,563.179491,562.374448,564.167029,563.351185,563.297233,561.008679,561.402219,562.325763,560.929847,562.103152,562.406409,560.140046,559.923915,559.27978,558.901623,559.007597,557.903638,557.336742,555.799237,554.74655,554.832296,555.873827,553.530655,553.242579,552.627856,551.4978,551.871587,550.942901,552.901419,552.984061,553.072155,551.84273,551.162818,551.703651,551.003764,551.991151,551.80307,550.060685,549.449717,549.487168,550.731506,548.953932,549.304693,546.722701,548.120723,547.022885,544.838939,545.03817,546.167417,544.376235,543.797568,542.711247,541.749671,541.99169,541.095909,540.693594,540.974992,540.220736,539.944602,538.376392,536.85052,535.16395,537.785394,537.120674,537.386407,537.382673,536.863534,537.083642,539.81137,538.934365,536.776053,535.395252,533.499062,534.375445,535.379468]}},{"symbol":"BTC-USD","name":"Bitcoin","asset":"crypto","strategy":"momentum_breakout","strategy_label":"Momentum breakout","timeframe":"1h","price":78098.605021,"change":-0.001594,"updated":"2026-12-03 11:39:00-04:00","source":"synthetic","status":"Breakout above $78,791.40 (0.9% away); volatility not expanding yet","closeness":0.704,"info":{"breakout_level":78791.4025,"distance":0.008871,"exit_level":76039.178994,"atr_expanding":false},"chart":{"t":["2026-11-28 12:39:00-04:00","2026-11-28 13:39:00-04:00","2026-11-28 14:39:00-04:00","2026-11-28 15:39:00-04:00","2026-11-28 16:39:00-04:00","2026-11-28 17:39:00-04:00","2026-11-28 18:39:00-04:00","2026-11-28 19:39:00-04:00","2026-11-28 20:39:00-04:00","2026-11-28 21:39:00-04:00","2026-11-28 22:39:00-04:00","2026-11-28 23:39:00-04:00","2026-11-29 00:39:00-04:00","2026-11-29 01:39:00-04:00","2026-11-29 02:39:00-04:00","2026-11-29 03:39:00-04:00","2026-11-29 04:39:00-04:00","2026-11-29 05:39:00-04:00","2026-11-29 06:39:00-04:00","2026-11-29 07:39:00-04:00","2026-11-29 08:39:00-04:00","2026-11-29 09:39:00-04:00","2026-11-29 10:39:00-04:00","2026-11-29 11:39:00-04:00","2026-11-29 12:39:00-04:00","2026-11-29 13:39:00-04:00","2026-11-29 14:39:00-04:00","2026-11-29 15:39:00-04:00","2026-11-29 16:39:00-04:00","2026-11-29 17:39:00-04:00","2026-11-29 18:39:00-04:00","2026-11-29 19:39:00-04:00","2026-11-29 20:39:00-04:00","2026-11-29 21:39:00-04:00","2026-11-29 22:39:00-04:00","2026-11-29 23:39:00-04:00","2026-11-30 00:39:00-04:00","2026-11-30 01:39:00-04:00","2026-11-30 02:39:00-04:00","2026-11-30 03:39:00-04:00","2026-11-30 04:39:00-04:00","2026-11-30 05:39:00-04:00","2026-11-30 06:39:00-04:00","2026-11-30 07:39:00-04:00","2026-11-30 08:39:00-04:00","2026-11-30 09:39:00-04:00","2026-11-30 10:39:00-04:00","2026-11-30 11:39:00-04:00","2026-11-30 12:39:00-04:00","2026-11-30 13:39:00-04:00","2026-11-30 14:39:00-04:00","2026-11-30 15:39:00-04:00","2026-11-30 16:39:00-04:00","2026-11-30 17:39:00-04:00","2026-11-30 18:39:00-04:00","2026-11-30 19:39:00-04:00","2026-11-30 20:39:00-04:00","2026-11-30 21:39:00-04:00","2026-11-30 22:39:00-04:00","2026-11-30 23:39:00-04:00","2026-12-01 00:39:00-04:00","2026-12-01 01:39:00-04:00","2026-12-01 02:39:00-04:00","2026-12-01 03:39:00-04:00","2026-12-01 04:39:00-04:00","2026-12-01 05:39:00-04:00","2026-12-01 06:39:00-04:00","2026-12-01 07:39:00-04:00","2026-12-01 08:39:00-04:00","2026-12-01 09:39:00-04:00","2026-12-01 10:39:00-04:00","2026-12-01 11:39:00-04:00","2026-12-01 12:39:00-04:00","2026-12-01 13:39:00-04:00","2026-12-01 14:39:00-04:00","2026-12-01 15:39:00-04:00","2026-12-01 16:39:00-04:00","2026-12-01 17:39:00-04:00","2026-12-01 18:39:00-04:00","2026-12-01 19:39:00-04:00","2026-12-01 20:39:00-04:00","2026-12-01 21:39:00-04:00","2026-12-01 22:39:00-04:00","2026-12-01 23:39:00-04:00","2026-12-02 00:39:00-04:00","2026-12-02 01:39:00-04:00","2026-12-02 02:39:00-04:00","2026-12-02 03:39:00-04:00","2026-12-02 04:39:00-04:00","2026-12-02 05:39:00-04:00","2026-12-02 06:39:00-04:00","2026-12-02 07:39:00-04:00","2026-12-02 08:39:00-04:00","2026-12-02 09:39:00-04:00","2026-12-02 10:39:00-04:00","2026-12-02 11:39:00-04:00","2026-12-02 12:39:00-04:00","2026-12-02 13:39:00-04:00","2026-12-02 14:39:00-04:00","2026-12-02 15:39:00-04:00","2026-12-02 16:39:00-04:00","2026-12-02 17:39:00-04:00","2026-12-02 18:39:00-04:00","2026-12-02 19:39:00-04:00","2026-12-02 20:39:00-04:00","2026-12-02 21:39:00-04:00","2026-12-02 22:39:00-04:00","2026-12-02 23:39:00-04:00","2026-12-03 00:39:00-04:00","2026-12-03 01:39:00-04:00","2026-12-03 02:39:00-04:00","2026-12-03 03:39:00-04:00","2026-12-03 04:39:00-04:00","2026-12-03 05:39:00-04:00","2026-12-03 06:39:00-04:00","2026-12-03 07:39:00-04:00","2026-12-03 08:39:00-04:00","2026-12-03 09:39:00-04:00","2026-12-03 10:39:00-04:00","2026-12-03 11:39:00-04:00"],"c":[75089.117217,75821.307052,76726.53141,76998.384723,76652.03617,76605.14499,76811.755174,76596.595754,76313.933471,76221.888493,75414.630188,74502.716641,74676.803175,74650.873398,74816.52935,74382.534228,73960.671824,74561.666645,74679.112179,74938.824312,75106.715763,74526.237393,74382.064278,73205.873289,73588.65217,72491.660032,72541.422699,72212.503972,72473.352982,72578.028578,72398.431215,72159.063363,72030.968261,71986.705648,71890.158738,72045.602293,72371.283871,71799.04068,72202.946073,71484.608017,71610.306642,71065.948937,71701.386081,71654.492524,71802.694703,72468.969135,72714.136192,73181.843431,72356.501768,71863.529531,71777.873341,71464.27588,71135.920424,70797.186957,70221.418824,70727.58436,71422.979258,71618.181245,72293.905523,71950.257129,73474.672591,73394.850292,74065.539677,73918.114627,74214.155924,74812.98269,75507.365781,75340.366291,75393.091011,75410.696752,76336.03252,76383.369528,76141.244508,75499.154208,74586.454924,74070.867446,74570.774262,74271.586865,74260.13173,74114.341139,73763.510468,73575.241359,73961.988824,73950.463093,74428.724774,74611.70574,74064.372771,74039.455973,74588.612132,75474.084039,74988.583628,75326.784897,75956.963239,77131.782908,77116.89729,77645.104799,77259.932969,77886.643284,78377.881578,77776.760297,77636.252605,77658.739694,77983.788498,78223.32577,78279.233311,78379.42322,77756.977487,77073.456684,77190.199619,76621.670137,76361.788388,76273.282122,76989.230057,76988.97775,77577.960979,77824.501271,77247.419316,77947.464575,77629.026404,78098.605021]}},{"symbol":"GLD","name":"Gold","asset":"equity","strategy":"trend_following","strategy_label":"Trend following","timeframe":"4h","price":423.734405,"change":-0.015239,"updated":"2026-12-03 11:39:00-04:00","source":"synthetic","status":"Uptrend: 20 EMA $419.26 vs 50 EMA $407.43, ADX 65 (trend, needs \u226520)","closeness":1.0,"info":{"ema_fast":419.255638,"ema_slow":407.427489,"adx":65.080049,"uptrend":true},"chart":{"t":["2026-11-09 06:09:00-04:00","2026-11-09 10:09:00-04:00","2026-11-10 06:09:00-04:00","2026-11-10 10:09:00-04:00","2026-11-11 06:09:00-04:00","2026-11-11 10:09:00-04:00","2026-11-12 06:09:00-04:00","2026-11-12 10:09:00-04:00","2026-11-13 06:09:00-04:00","2026-11-13 10:09:00-04:00","2026-11-16 06:09:00-04:00","2026-11-16 10:09:00-04:00","2026-11-17 06:09:00-04:00","2026-11-17 10:09:00-04:00","2026-11-18 06:09:00-04:00","2026-11-18 10:09:00-04:00","2026-11-19 06:09:00-04:00","2026-11-19 10:09:00-04:00","2026-11-20 06:09:00-04:00","2026-11-20 10:09:00-04:00","2026-11-23 06:09:00-04:00","2026-11-23 10:09:00-04:00","2026-11-24 06:09:00-04:00","2026-11-24 10:09:00-04:00","2026-11-25 06:09:00-04:00","2026-11-25 10:09:00-04:00","2026-11-26 06:09:00-04:00","2026-11-26 10:09:00-04:00","2026-11-27 06:09:00-04:00","2026-11-27 10:09:00-04:00","2026-11-30 06:09:00-04:00","2026-11-30 10:09:00-04:00","2026-12-01 06:09:00-04:00","2026-12-01 10:09:00-04:00","2026-12-02 06:09:00-04:00","2026-12-02 10:09:00-04:00","2026-12-03 06:09:00-04:00","2026-12-03 10:09:00-04:00"],"c":[385.296026,384.942297,392.609956,395.814057,392.322848,393.542992,395.607544,394.775318,396.582748,397.606033,402.284686,402.620807,404.757683,402.30471,405.334461,405.148435,408.176181,407.69685,403.242846,409.71971,410.361038,412.859361,408.77125,408.480871,411.723882,417.082632,417.897358,421.040883,420.446248,419.204304,420.819386,424.81951,427.355229,432.308916,430.657403,430.29148,428.189854,423.734405]}},{"symbol":"USO","name":"Oil","asset":"equity","strategy":"trend_following","strategy_label":"Trend following","timeframe":"4h","price":89.028578,"change":-0.02457,"updated":"2026-12-03 11:39:00-04:00","source":"synthetic","status":"Uptrend: 20 EMA $86.57 vs 50 EMA $81.98, ADX 58 (trend, needs \u226520)","closeness":1.0,"info":{"ema_fast":86.574023,"ema_slow":81.977061,"adx":58.224558,"uptrend":true},"chart":{"t":["2026-11-09 06:09:00-04:00","2026-11-09 10:09:00-04:00","2026-11-10 06:09:00-04:00","2026-11-10 10:09:00-04:00","2026-11-11 06:09:00-04:00","2026-11-11 10:09:00-04:00","2026-11-12 06:09:00-04:00","2026-11-12 10:09:00-04:00","2026-11-13 06:09:00-04:00","2026-11-13 10:09:00-04:00","2026-11-16 06:09:00-04:00","2026-11-16 10:09:00-04:00","2026-11-17 06:09:00-04:00","2026-11-17 10:09:00-04:00","2026-11-18 06:09:00-04:00","2026-11-18 10:09:00-04:00","2026-11-19 06:09:00-04:00","2026-11-19 10:09:00-04:00","2026-11-20 06:09:00-04:00","2026-11-20 10:09:00-04:00","2026-11-23 06:09:00-04:00","2026-11-23 10:09:00-04:00","2026-11-24 06:09:00-04:00","2026-11-24 10:09:00-04:00","2026-11-25 06:09:00-04:00","2026-11-25 10:09:00-04:00","2026-11-26 06:09:00-04:00","2026-11-26 10:09:00-04:00","2026-11-27 06:09:00-04:00","2026-11-27 10:09:00-04:00","2026-11-30 06:09:00-04:00","2026-11-30 10:09:00-04:00","2026-12-01 06:09:00-04:00","2026-12-01 10:09:00-04:00","2026-12-02 06:09:00-04:00","2026-12-02 10:09:00-04:00","2026-12-03 06:09:00-04:00","2026-12-03 10:09:00-04:00"],"c":[75.39752,75.930469,78.136102,77.328905,77.307559,77.036645,77.175825,77.783368,76.837914,75.504614,75.972096,75.848197,75.107661,77.621048,79.961433,80.03876,78.218022,77.978962,77.747338,77.099104,78.61592,79.149782,80.076762,80.845759,84.017201,85.256318,87.775242,87.938263,89.246689,90.461315,88.742168,88.406373,90.377378,91.176698,93.079117,91.271115,90.194836,89.028578]}}],"ideas":[{"symbol":"SPY","entry":629.536817,"stop":623.116825,"opened":"2026-12-03 11:09:00-04:00","price":629.472723,"strategy":"mean_reversion","size_pct":0.384734},{"symbol":"QQQ","entry":533.605762,"stop":528.164071,"opened":"2026-12-03 11:24:00-04:00","price":535.379468,"strategy":"mean_reversion","size_pct":0.148486}],"model":{"equity":9943.059977,"start":10000.0,"today":0.002683,"trades":9,"win_rate":0.111111,"avg_ret":-0.004299,"halted":false,"closed":[{"symbol":"QQQ","strategy":"mean_reversion","opened":"2026-12-03 08:39:00-04:00","closed":"2026-12-03 10:24:00-04:00","entry":535.270983,"exit":538.826578,"ret":0.006643,"pnl":22.057781,"reason":"mean_reached"},{"symbol":"BTC-USD","strategy":"momentum_breakout","opened":"2026-12-02 14:39:00-04:00","closed":"2026-12-02 16:39:00-04:00","entry":78003.473249,"exit":76992.115186,"ret":-0.012966,"pnl":-10.011433,"reason":"stop_1pct"},{"symbol":"QQQ","strategy":"mean_reversion","opened":"2026-12-02 10:39:00-04:00","closed":"2026-12-02 12:24:00-04:00","entry":546.832045,"exit":542.602704,"ret":-0.007734,"pnl":-26.566368,"reason":"end_of_day"},{"symbol":"SPY","strategy":"mean_reversion","opened":"2026-12-02 11:24:00-04:00","closed":"2026-12-02 12:24:00-04:00","entry":635.763828,"exit":633.989149,"ret":-0.002791,"pnl":-5.320803,"reason":"end_of_day"},{"symbol":"BTC-USD","strategy":"momentum_breakout","opened":"2026-12-01 01:39:00-04:00","closed":"2026-12-01 21:39:00-04:00","entry":73584.8846,"exit":73464.878497,"ret":-0.001631,"pnl":-1.827933,"reason":"channel_exit"},{"symbol":"QQQ","strategy":"mean_reversion","opened":"2026-12-01 10:54:00-04:00","closed":"2026-12-01 12:24:00-04:00","entry":555.910397,"exit":551.387501,"ret":-0.008136,"pnl":-13.537973,"reason":"end_of_day"},{"symbol":"SPY","strategy":"mean_reversion","opened":"2026-12-01 09:39:00-04:00","closed":"2026-12-01 11:39:00-04:00","entry":645.611402,"exit":638.899677,"ret":-0.010396,"pnl":-20.837792,"reason":"stop_1pct"},{"symbol":"QQQ","strategy":"mean_reversion","opened":"2026-11-30 07:09:00-04:00","closed":"2026-11-30 11:09:00-04:00","entry":560.286453,"exit":559.961766,"ret":-0.00058,"pnl":-1.051797,"reason":"time_stop"},{"symbol":"SPY","strategy":"mean_reversion","opened":"2026-11-30 07:09:00-04:00","closed":"2026-11-30 11:09:00-04:00","entry":648.27328,"exit":647.562178,"ret":-0.001097,"pnl":-4.387671,"reason":"time_stop"}]},"daily":{"date":"2026-08-27","vol":{"SPY":0.015499,"QQQ":0.017918,"BTC-USD":0.057781,"GLD":0.018558,"USO":0.038513},"size":{"SPY":0.387114,"QQQ":0.334863,"BTC-USD":0.10384,"GLD":0.323308,"USO":0.155792},"corr":{"SPY":{"SPY":null,"QQQ":null,"BTC-USD":null,"GLD":null,"USO":null},"QQQ":{"SPY":null,"QQQ":null,"BTC-USD":null,"GLD":null,"USO":null},"BTC-USD":{"SPY":null,"QQQ":null,"BTC-USD":1.0,"GLD":null,"USO":null},"GLD":{"SPY":null,"QQQ":null,"BTC-USD":null,"GLD":null,"USO":null},"USO":{"SPY":null,"QQQ":null,"BTC-USD":null,"GLD":null,"USO":null}}},"alerts":[{"id":"2d29ad45be","time":"2026-12-03 11:24:00-04:00","type":"BUY","symbol":"QQQ","name":"Nasdaq","price":533.499062,"strategy":"mean_reversion","timeframe":"15m","stop":528.164071,"size_pct":0.149505,"vol":0.020066,"vol_limited":true,"why":"Nasdaq dropped 2.1 standard deviations below its 5-hour average, and RSI(2) is 5, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":538.167541,"title":"\ud83d\udfe2 BUY QQQ ~$533.50 | stop $528.16","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: Nasdaq dropped 2.1 standard deviations below its 5-hour average, and RSI(2) is 5, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $533.50\n\u2022 Stop: $528.16. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $538.17. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $747.52 (1.401 shares) = 15.0% of the account.\nIf the stop hits, you lose about $7.48 (0.1% of the account).\nVolatility: Nasdaq is moving about 2.0% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"85f423f4af","time":"2026-12-03 11:09:00-04:00","type":"BUY","symbol":"SPY","name":"S&P 500","price":629.410935,"strategy":"mean_reversion","timeframe":"15m","stop":623.116825,"size_pct":0.387114,"vol":0.015499,"vol_limited":true,"why":"S&P 500 dropped 2.5 standard deviations below its 5-hour average, and RSI(2) is 8, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":632.857755,"title":"\ud83d\udfe2 BUY SPY ~$629.41 | stop $623.12","text":"S&P 500 (SPY) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: S&P 500 dropped 2.5 standard deviations below its 5-hour average, and RSI(2) is 8, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $629.41\n\u2022 Stop: $623.12. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $632.86. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $1,935.57 (3.075 shares) = 38.7% of the account.\nIf the stop hits, you lose about $19.36 (0.4% of the account).\nVolatility: S&P 500 is moving about 1.5% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"af801ac21a","time":"2026-12-03 10:24:00-04:00","type":"SELL","symbol":"QQQ","name":"Nasdaq","price":538.934365,"strategy":"mean_reversion","timeframe":"15m","entry":535.270983,"ret":0.006643,"reason":"mean_reached","title":"\ud83d\udd35 SELL QQQ ~$538.93 (+0.66%)","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nSell: price snapped back to its average, target hit.\nIdea entry $535.27 \u2192 now $538.93 = +0.66% (after estimated costs).\nCancel your stop order after you sell, so it can't fire later.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"e75136df25","time":"2026-12-03 08:39:00-04:00","type":"BUY","symbol":"QQQ","name":"Nasdaq","price":535.16395,"strategy":"mean_reversion","timeframe":"15m","stop":529.812311,"size_pct":0.334863,"vol":0.017918,"vol_limited":true,"why":"Nasdaq dropped 2.0 standard deviations below its 5-hour average, and RSI(2) is 0, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":542.758132,"title":"\ud83d\udfe2 BUY QQQ ~$535.16 | stop $529.81","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: Nasdaq dropped 2.0 standard deviations below its 5-hour average, and RSI(2) is 0, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $535.16\n\u2022 Stop: $529.81. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $542.76. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $1,674.32 (3.129 shares) = 33.5% of the account.\nIf the stop hits, you lose about $16.74 (0.3% of the account).\nVolatility: Nasdaq is moving about 1.8% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"b1c289c479","time":"2026-12-02 16:39:00-04:00","type":"STOP","symbol":"BTC-USD","name":"Bitcoin","price":77107.776851,"strategy":"momentum_breakout","timeframe":"1h","entry":78003.473249,"ret":-0.012966,"reason":"stop_1pct","title":"\ud83d\udd34 STOP HIT BTC-USD $77,107.78 (-1.30%)","text":"Bitcoin (BTC-USD) \u00b7 Momentum breakout \u00b7 1-hour chart\n\nThe 1% stop on the BTC-USD idea from $78,003.47 was hit.\nIf your stop order was resting at the broker, you're already out. If not, sell now.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"22ae325a9b","time":"2026-12-02 14:39:00-04:00","type":"BUY","symbol":"BTC-USD","name":"Bitcoin","price":77886.643284,"strategy":"momentum_breakout","timeframe":"1h","stop":77107.776851,"size_pct":0.077788,"vol":0.077129,"vol_limited":true,"why":"Bitcoin closed at $77,886.64, above its 20-hour high of $77,879.62, with volatility and volume expanding. Breakouts like this often keep running.","corr_note":"","target":null,"title":"\ud83d\udfe2 BUY BTC-USD ~$77,886.64 | stop $77,107.78","text":"Bitcoin (BTC-USD) \u00b7 Momentum breakout \u00b7 1-hour chart\n\nWhy: Bitcoin closed at $77,886.64, above its 20-hour high of $77,879.62, with volatility and volume expanding. Breakouts like this often keep running.\n\nPlan\n\u2022 Buy near $77,886.64\n\u2022 Stop: $77,107.78. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Exit: a SELL alert will tell you when the setup breaks.\n\nSize for your $5,000 account: $388.94 (0.00499 BTC) = 7.8% of the account.\nIf the stop hits, you lose about $3.89 (0.1% of the account).\nVolatility: Bitcoin is moving about 7.7% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"b6884ab3ec","time":"2026-12-02 12:24:00-04:00","type":"SELL","symbol":"QQQ","name":"Nasdaq","price":542.711247,"strategy":"mean_reversion","timeframe":"15m","entry":546.832045,"ret":-0.007734,"reason":"end_of_day","title":"\ud83d\udd35 SELL QQQ ~$542.71 (-0.77%)","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nSell: the market closes soon; this is a day trade.\nIdea entry $546.83 \u2192 now $542.71 = -0.77% (after estimated costs).\nCancel your stop order after you sell, so it can't fire later.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"36bdcc9135","time":"2026-12-02 12:24:00-04:00","type":"SELL","symbol":"SPY","name":"S&P 500","price":634.115972,"strategy":"mean_reversion","timeframe":"15m","entry":635.763828,"ret":-0.002791,"reason":"end_of_day","title":"\ud83d\udd35 SELL SPY ~$634.12 (-0.28%)","text":"S&P 500 (SPY) \u00b7 Mean reversion \u00b7 15-min chart\n\nSell: the market closes soon; this is a day trade.\nIdea entry $635.76 \u2192 now $634.12 = -0.28% (after estimated costs).\nCancel your stop order after you sell, so it can't fire later.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"fb0c6af6d4","time":"2026-12-02 11:24:00-04:00","type":"BUY","symbol":"SPY","name":"S&P 500","price":635.636701,"strategy":"mean_reversion","timeframe":"15m","stop":629.280334,"size_pct":0.191651,"vol":0.015653,"vol_limited":true,"why":"S&P 500 dropped 3.2 standard deviations below its 5-hour average, and RSI(2) is 3, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":640.081781,"title":"\ud83d\udfe2 BUY SPY ~$635.64 | stop $629.28","text":"S&P 500 (SPY) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: S&P 500 dropped 3.2 standard deviations below its 5-hour average, and RSI(2) is 3, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $635.64\n\u2022 Stop: $629.28. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $640.08. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $958.25 (1.508 shares) = 19.2% of the account.\nIf the stop hits, you lose about $9.58 (0.2% of the account).\nVolatility: S&P 500 is moving about 1.6% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"c78c5fd956","time":"2026-12-02 10:39:00-04:00","type":"BUY","symbol":"QQQ","name":"Nasdaq","price":546.722701,"strategy":"mean_reversion","timeframe":"15m","stop":541.255474,"size_pct":0.344926,"vol":0.017395,"vol_limited":true,"why":"Nasdaq dropped 2.7 standard deviations below its 5-hour average, and RSI(2) is 10, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":551.005768,"title":"\ud83d\udfe2 BUY QQQ ~$546.72 | stop $541.26","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: Nasdaq dropped 2.7 standard deviations below its 5-hour average, and RSI(2) is 10, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $546.72\n\u2022 Stop: $541.26. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $551.01. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $1,724.63 (3.154 shares) = 34.5% of the account.\nIf the stop hits, you lose about $17.25 (0.3% of the account).\nVolatility: Nasdaq is moving about 1.7% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"1f7b2374b4","time":"2026-12-01 21:39:00-04:00","type":"SELL","symbol":"BTC-USD","name":"Bitcoin","price":73575.241359,"strategy":"momentum_breakout","timeframe":"1h","entry":73584.8846,"ret":-0.001631,"reason":"channel_exit","title":"\ud83d\udd35 SELL BTC-USD ~$73,575.24 (-0.16%)","text":"Bitcoin (BTC-USD) \u00b7 Momentum breakout \u00b7 1-hour chart\n\nSell: price closed below its 10-hour low, so the breakout failed.\nIdea entry $73,584.88 \u2192 now $73,575.24 = -0.16% (after estimated costs).\nCancel your stop order after you sell, so it can't fire later.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"fae37a887e","time":"2026-12-01 12:24:00-04:00","type":"SELL","symbol":"QQQ","name":"Nasdaq","price":551.4978,"strategy":"mean_reversion","timeframe":"15m","entry":555.910397,"ret":-0.008136,"reason":"end_of_day","title":"\ud83d\udd35 SELL QQQ ~$551.50 (-0.81%)","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nSell: the market closes soon; this is a day trade.\nIdea entry $555.91 \u2192 now $551.50 = -0.81% (after estimated costs).\nCancel your stop order after you sell, so it can't fire later.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"68afc2fc40","time":"2026-12-01 11:39:00-04:00","type":"STOP","symbol":"SPY","name":"S&P 500","price":639.027482,"strategy":"mean_reversion","timeframe":"15m","entry":645.611402,"ret":-0.010396,"reason":"stop_1pct","title":"\ud83d\udd34 STOP HIT SPY $639.03 (-1.04%)","text":"S&P 500 (SPY) \u00b7 Mean reversion \u00b7 15-min chart\n\nThe 1% stop on the SPY idea from $645.61 was hit.\nIf your stop order was resting at the broker, you're already out. If not, sell now.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"481c3e6830","time":"2026-12-01 10:54:00-04:00","type":"BUY","symbol":"QQQ","name":"Nasdaq","price":555.799237,"strategy":"mean_reversion","timeframe":"15m","stop":550.241245,"size_pct":0.166026,"vol":0.018069,"vol_limited":true,"why":"Nasdaq dropped 2.2 standard deviations below its 5-hour average, and RSI(2) is 1, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":560.716132,"title":"\ud83d\udfe2 BUY QQQ ~$555.80 | stop $550.24","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: Nasdaq dropped 2.2 standard deviations below its 5-hour average, and RSI(2) is 1, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $555.80\n\u2022 Stop: $550.24. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $560.72. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $830.13 (1.494 shares) = 16.6% of the account.\nIf the stop hits, you lose about $8.30 (0.2% of the account).\nVolatility: Nasdaq is moving about 1.8% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"8200d72db9","time":"2026-12-01 09:39:00-04:00","type":"BUY","symbol":"SPY","name":"S&P 500","price":645.482305,"strategy":"mean_reversion","timeframe":"15m","stop":639.027482,"size_pct":0.2,"vol":0.014788,"vol_limited":false,"why":"S&P 500 dropped 2.1 standard deviations below its 5-hour average, and RSI(2) is 5, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":648.141867,"title":"\ud83d\udfe2 BUY SPY ~$645.48 | stop $639.03","text":"S&P 500 (SPY) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: S&P 500 dropped 2.1 standard deviations below its 5-hour average, and RSI(2) is 5, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $645.48\n\u2022 Stop: $639.03. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $648.14. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $1,000.00 (1.549 shares) = 20.0% of the account.\nIf the stop hits, you lose about $10.00 (0.2% of the account).\nVolatility: S&P 500 is moving about 1.5% a day, so the size is the normal maximum (calm enough).\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"6969fcdf04","time":"2026-12-01 01:39:00-04:00","type":"BUY","symbol":"BTC-USD","name":"Bitcoin","price":73474.672591,"strategy":"momentum_breakout","timeframe":"1h","stop":72739.925866,"size_pct":0.112145,"vol":0.053501,"vol_limited":true,"why":"Bitcoin closed at $73,474.67, above its 20-hour high of $73,214.56, with volatility and volume expanding. Breakouts like this often keep running.","corr_note":"","target":null,"title":"\ud83d\udfe2 BUY BTC-USD ~$73,474.67 | stop $72,739.93","text":"Bitcoin (BTC-USD) \u00b7 Momentum breakout \u00b7 1-hour chart\n\nWhy: Bitcoin closed at $73,474.67, above its 20-hour high of $73,214.56, with volatility and volume expanding. Breakouts like this often keep running.\n\nPlan\n\u2022 Buy near $73,474.67\n\u2022 Stop: $72,739.93. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Exit: a SELL alert will tell you when the setup breaks.\n\nSize for your $5,000 account: $560.73 (0.00763 BTC) = 11.2% of the account.\nIf the stop hits, you lose about $5.61 (0.1% of the account).\nVolatility: Bitcoin is moving about 5.4% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"6cb94e8350","time":"2026-11-30 11:09:00-04:00","type":"SELL","symbol":"QQQ","name":"Nasdaq","price":560.073781,"strategy":"mean_reversion","timeframe":"15m","entry":560.286453,"ret":-0.00058,"reason":"time_stop","title":"\ud83d\udd35 SELL QQQ ~$560.07 (-0.06%)","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nSell: no snapback within 4 hours, so the idea is stale.\nIdea entry $560.29 \u2192 now $560.07 = -0.06% (after estimated costs).\nCancel your stop order after you sell, so it can't fire later.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"851b4d1e9f","time":"2026-11-30 11:09:00-04:00","type":"SELL","symbol":"SPY","name":"S&P 500","price":647.691716,"strategy":"mean_reversion","timeframe":"15m","entry":648.27328,"ret":-0.001097,"reason":"time_stop","title":"\ud83d\udd35 SELL SPY ~$647.69 (-0.11%)","text":"S&P 500 (SPY) \u00b7 Mean reversion \u00b7 15-min chart\n\nSell: no snapback within 4 hours, so the idea is stale.\nIdea entry $648.27 \u2192 now $647.69 = -0.11% (after estimated costs).\nCancel your stop order after you sell, so it can't fire later.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"4572890e27","time":"2026-11-30 07:09:00-04:00","type":"BUY","symbol":"QQQ","name":"Nasdaq","price":560.174418,"strategy":"mean_reversion","timeframe":"15m","stop":554.572674,"size_pct":0.181423,"vol":0.016536,"vol_limited":true,"why":"Nasdaq dropped 2.6 standard deviations below its 5-hour average, and RSI(2) is 1, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":564.583349,"title":"\ud83d\udfe2 BUY QQQ ~$560.17 | stop $554.57","text":"Nasdaq (QQQ) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: Nasdaq dropped 2.6 standard deviations below its 5-hour average, and RSI(2) is 1, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $560.17\n\u2022 Stop: $554.57. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $564.58. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $907.12 (1.619 shares) = 18.1% of the account.\nIf the stop hits, you lose about $9.07 (0.2% of the account).\nVolatility: Nasdaq is moving about 1.7% a day, so the size is cut down to match.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"1838ab68f6","time":"2026-11-30 07:09:00-04:00","type":"BUY","symbol":"SPY","name":"S&P 500","price":648.143652,"strategy":"mean_reversion","timeframe":"15m","stop":641.662215,"size_pct":0.4,"vol":0.014858,"vol_limited":false,"why":"S&P 500 dropped 2.4 standard deviations below its 5-hour average, and RSI(2) is 1, so it's deeply stretched. Moves like this usually snap back toward the average.","corr_note":"","target":652.116664,"title":"\ud83d\udfe2 BUY SPY ~$648.14 | stop $641.66","text":"S&P 500 (SPY) \u00b7 Mean reversion \u00b7 15-min chart\n\nWhy: S&P 500 dropped 2.4 standard deviations below its 5-hour average, and RSI(2) is 1, so it's deeply stretched. Moves like this usually snap back toward the average.\n\nPlan\n\u2022 Buy near $648.14\n\u2022 Stop: $641.66. That's 1% below this price; if your fill is different, set the stop 1% below YOUR fill. Place it as a stop order right away.\n\u2022 Target: back to the average, about $652.12. A SELL alert will follow.\n\u2022 Day trade: close by 3:45 PM ET even if no sell alert arrives.\n\nSize for your $5,000 account: $2,000.00 (3.086 shares) = 40.0% of the account.\nIf the stop hits, you lose about $20.00 (0.4% of the account).\nVolatility: S&P 500 is moving about 1.5% a day, so the size is the normal maximum (calm enough).\n\nDashboard: https://cornet.github.io/trade-alerts/"}],"summaries":[{"id":"7c5d818fb7","time":"2026-12-03 05:39:00-04:00","type":"SUMMARY","symbol":"","name":null,"price":null,"strategy":null,"timeframe":null,"title":"\u2600\ufe0f Morning summary: 0 open ideas","text":"Good morning. Here's the setup for Thursday, Aug 27.\n\nOPEN IDEAS\n\u2022 None\n\nMARKETS (how volatile \u00b7 normal idea size \u00b7 current read)\n\u2022 S&P 500 (SPY): moves 1.5%/day \u00b7 size ~38.7% \u00b7 Buy zone below $634.15 (z -2.01, needs -2.0; RSI 13, needs \u226410)\n\u2022 Nasdaq (QQQ): moves 1.8%/day \u00b7 size ~33.5% \u00b7 Buy zone below $542.34 (z -1.87, needs -2.0; RSI 8, needs \u226410)\n\u2022 Bitcoin (BTC-USD): moves 5.8%/day \u00b7 size ~10.4% \u00b7 Breakout above $78,791.40 (2.3% away); volatility not expanding yet\n\u2022 Gold (GLD): moves 1.9%/day \u00b7 size ~32.3% \u00b7 Uptrend: 20 EMA $418.32 vs 50 EMA $406.58, ADX 66 (trend, needs \u226520)\n\u2022 Oil (USO): moves 3.9%/day \u00b7 size ~15.6% \u00b7 Uptrend: 20 EMA $86.19 vs 50 EMA $81.64, ADX 58 (trend, needs \u226520)\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"c1e9a242c4","time":"2026-12-02 12:54:00-04:00","type":"SUMMARY","symbol":"","name":null,"price":null,"strategy":null,"timeframe":null,"title":"\ud83c\udf19 Day recap: 5 alerts, model -0.42%","text":"End of day recap.\n\nTODAY'S ALERTS\n\u2022 1:00 AM \ud83d\udd35 SELL BTC-USD ~$73,575.24 (-0.16%)\n\u2022 2:00 PM \ud83d\udfe2 BUY QQQ ~$546.72 | stop $541.26\n\u2022 2:45 PM \ud83d\udfe2 BUY SPY ~$635.64 | stop $629.28\n\u2022 3:45 PM \ud83d\udd35 SELL SPY ~$634.12 (-0.28%)\n\u2022 3:45 PM \ud83d\udd35 SELL QQQ ~$542.71 (-0.77%)\n\nCLOSED IDEAS: 3 (0 winners)\n\u2022 QQQ: -0.77% (the market closes soon; this is a day trade)\n\u2022 SPY: -0.28% (the market closes soon; this is a day trade)\n\u2022 BTC-USD: -0.16% (price closed below its 10-hour low, so the breakout failed)\n\nSTILL OPEN\n\u2022 None\n\nMODEL PORTFOLIO (takes every idea, pretend $10k): today -0.42%, all-time -0.74% over 7 closed ideas.\nLog your real trades in the dashboard journal to track your own results.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"614dde53d8","time":"2026-12-02 05:39:00-04:00","type":"SUMMARY","symbol":"","name":null,"price":null,"strategy":null,"timeframe":null,"title":"\u2600\ufe0f Morning summary: 0 open ideas","text":"Good morning. Here's the setup for Wednesday, Aug 26.\n\nOPEN IDEAS\n\u2022 None\n\nMARKETS (how volatile \u00b7 normal idea size \u00b7 current read)\n\u2022 S&P 500 (SPY): moves 1.6%/day \u00b7 size ~38.3% \u00b7 Buy zone below $637.51 (z -1.61, needs -2.0; RSI 3, needs \u226410)\n\u2022 Nasdaq (QQQ): moves 1.7%/day \u00b7 size ~34.5% \u00b7 Buy zone below $550.75 (z -1.78, needs -2.0; RSI 4, needs \u226410)\n\u2022 Bitcoin (BTC-USD): moves 5.6%/day \u00b7 size ~10.7% \u00b7 Breakout above $76,687.12 (1.6% away); volatility not expanding yet\n\u2022 Gold (GLD): moves 1.8%/day \u00b7 size ~32.6% \u00b7 Uptrend: 20 EMA $415.62 vs 50 EMA $404.59, ADX 64 (trend, needs \u226520)\n\u2022 Oil (USO): moves 3.8%/day \u00b7 size ~16.0% \u00b7 Uptrend: 20 EMA $84.88 vs 50 EMA $80.77, ADX 56 (trend, needs \u226520)\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"f132817702","time":"2026-12-01 12:54:00-04:00","type":"SUMMARY","symbol":"","name":null,"price":null,"strategy":null,"timeframe":null,"title":"\ud83c\udf19 Day recap: 5 alerts, model +0.05%","text":"End of day recap.\n\nTODAY'S ALERTS\n\u2022 5:00 AM \ud83d\udfe2 BUY BTC-USD ~$73,474.67 | stop $72,739.93\n\u2022 1:00 PM \ud83d\udfe2 BUY SPY ~$645.48 | stop $639.03\n\u2022 2:15 PM \ud83d\udfe2 BUY QQQ ~$555.80 | stop $550.24\n\u2022 3:00 PM \ud83d\udd34 STOP HIT SPY $639.03 (-1.04%)\n\u2022 3:45 PM \ud83d\udd35 SELL QQQ ~$551.50 (-0.81%)\n\nCLOSED IDEAS: 2 (0 winners)\n\u2022 QQQ: -0.81% (the market closes soon; this is a day trade)\n\u2022 SPY: -1.04% (the 1% stop was hit)\n\nSTILL OPEN\n\u2022 BTC-USD: from $73,584.88, now $76,141.24, stop $72,739.93\n\nMODEL PORTFOLIO (takes every idea, pretend $10k): today +0.05%, all-time -0.01% over 4 closed ideas.\nLog your real trades in the dashboard journal to track your own results.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"315772d53e","time":"2026-12-01 05:39:00-04:00","type":"SUMMARY","symbol":"","name":null,"price":null,"strategy":null,"timeframe":null,"title":"\u2600\ufe0f Morning summary: 1 open idea","text":"Good morning. Here's the setup for Tuesday, Aug 25.\n\nOPEN IDEAS\n\u2022 BTC-USD: in from $73,584.88, now $74,812.98 (+1.67%), stop $72,739.93\n\nMARKETS (how volatile \u00b7 normal idea size \u00b7 current read)\n\u2022 S&P 500 (SPY): moves 1.5%/day \u00b7 size ~40.0% \u00b7 Buy zone below $646.53 (z -0.60, needs -2.0; RSI 14, needs \u226410)\n\u2022 Nasdaq (QQQ): moves 1.7%/day \u00b7 size ~35.8% \u00b7 Buy zone below $558.75 (z -1.27, needs -2.0; RSI 14, needs \u226410)\n\u2022 Bitcoin (BTC-USD): moves 5.3%/day \u00b7 size ~11.3% \u00b7 Breakout above $74,316.63 (0.0% away); volatility expanding \u2713\n\u2022 Gold (GLD): moves 1.8%/day \u00b7 size ~33.5% \u00b7 Uptrend: 20 EMA $412.45 vs 50 EMA $402.48, ADX 63 (trend, needs \u226520)\n\u2022 Oil (USO): moves 3.6%/day \u00b7 size ~16.6% \u00b7 Uptrend: 20 EMA $83.57 vs 50 EMA $79.93, ADX 53 (trend, needs \u226520)\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"d88c0f9dd5","time":"2026-11-30 12:54:00-04:00","type":"SUMMARY","symbol":"","name":null,"price":null,"strategy":null,"timeframe":null,"title":"\ud83c\udf19 Day recap: 4 alerts, model -0.05%","text":"End of day recap.\n\nTODAY'S ALERTS\n\u2022 10:30 AM \ud83d\udfe2 BUY SPY ~$648.14 | stop $641.66\n\u2022 10:30 AM \ud83d\udfe2 BUY QQQ ~$560.17 | stop $554.57\n\u2022 2:30 PM \ud83d\udd35 SELL SPY ~$647.69 (-0.11%)\n\u2022 2:30 PM \ud83d\udd35 SELL QQQ ~$560.07 (-0.06%)\n\nCLOSED IDEAS: 2 (0 winners)\n\u2022 QQQ: -0.06% (no snapback within 4 hours, so the idea is stale)\n\u2022 SPY: -0.11% (no snapback within 4 hours, so the idea is stale)\n\nSTILL OPEN\n\u2022 None\n\nMODEL PORTFOLIO (takes every idea, pretend $10k): today -0.05%, all-time -0.05% over 2 closed ideas.\nLog your real trades in the dashboard journal to track your own results.\n\nDashboard: https://cornet.github.io/trade-alerts/"},{"id":"88a4e98300","time":"2026-11-30 05:39:00-04:00","type":"SUMMARY","symbol":"","name":null,"price":null,"strategy":null,"timeframe":null,"title":"\u2600\ufe0f Morning summary: 0 open ideas","text":"Good morning. Here's the setup for Monday, Aug 24.\n\nOPEN IDEAS\n\u2022 None\n\nMARKETS (how volatile \u00b7 normal idea size \u00b7 current read)\n\u2022 S&P 500 (SPY): moves 1.5%/day \u00b7 size ~40.0% \u00b7 waiting for data\n\u2022 Nasdaq (QQQ): moves 1.7%/day \u00b7 size ~36.3% \u00b7 waiting for data\n\u2022 Bitcoin (BTC-USD): moves 6.0%/day \u00b7 size ~10.0% \u00b7 Breakout above $75,701.44 (6.5% away); volatility not expanding yet\n\u2022 Gold (GLD): moves 1.9%/day \u00b7 size ~32.3% \u00b7 waiting for data\n\u2022 Oil (USO): moves 3.7%/day \u00b7 size ~16.1% \u00b7 waiting for data\n\nDashboard: https://cornet.github.io/trade-alerts/"}],"feed":{"enabled":true,"accounts":["demo_trader","sample_macro"],"read_today":14,"cap":100,"error":null,"posts":[{"id":"3","user":"demo_trader","name":"Demo Trader","text":"Sample post: $SPY holding the morning low, watching for a bounce into the close. Gold still trending.","time":"2026-12-03 10:04:00-05:00","likes":48,"reposts":6,"url":null,"tags":["$SPY","gold"]},{"id":"2","user":"sample_macro","name":"Sample Macro","text":"Sample post: oil inventories out tomorrow, expect a volatile morning.","time":"2026-12-03 07:44:00-05:00","likes":21,"reposts":4,"url":null,"tags":["oil"]},{"id":"1","user":"demo_trader","name":"Demo Trader","text":"Sample post: taking the day off, no trades.","time":"2026-12-02 14:44:00-05:00","likes":9,"reposts":0,"url":null,"tags":[]}]},"errors":[],"email_on":true,"news":{"error":null,"sources":["Kalshi Trade of the Day","Action Network Kalshi picks"],"items":[{"title":"Sample: Kalshi Trade of the Day (this is demo text)","url":"#","time":"2026-12-03 08:44:00-05:00","source":"Action Network","feed":"Kalshi Trade of the Day","pinned":true},{"title":"Sample: 5 Kalshi markets worth a look this week (demo)","url":"#","time":"2026-12-02 10:44:00-05:00","source":"Action Network","feed":"Action Network Kalshi picks","pinned":false}]},"social_links":[{"name":"Kalshi Social","url":"https://kalshi.com","note":"Opens Kalshi; tap the Social tab"},{"name":"Robinhood Social","url":"https://applink.robinhood.com/u/social","note":"Opens the Social feed in the Robinhood app"}]}</script>
+<script>
+(() => {
+"use strict";
+// ---------------------------------------------------------------- storage (never required to work)
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+const settings = Object.assign({ acct: null, url: "", theme: "" }, store.get("ta_settings", {}));
+let journal = store.get("ta_journal_v1", []);
+const saveJournal = () => { if (!store.set("ta_journal_v1", journal)) toast("Couldn't save on this device. Export a backup!"); };
+if (settings.theme) document.documentElement.dataset.theme = settings.theme;
+
+// ---------------------------------------------------------------- helpers
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = (x, d) => x == null || isNaN(x) ? "–" : (x < 0 ? "-" : "") + "$" + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d ?? 2, maximumFractionDigits: d ?? 2 });
+const pct = (x, signed = true, d = 2) => x == null || isNaN(x) ? "–" : (signed && x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+const cls = x => x > 0 ? "up" : x < 0 ? "down" : "";
+const tz = { timeZone: "America/New_York" };
+const when = t => {
+  const d = new Date(t), s = (Date.now() - d) / 1000;
+  if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + "m ago";
+  if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return d.toLocaleDateString("en-US", { ...tz, month: "short", day: "numeric" }) + " " + d.toLocaleTimeString("en-US", { ...tz, hour: "numeric", minute: "2-digit" });
+};
+const clock = t => new Date(t).toLocaleString("en-US", { ...tz, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const localInput = d => { const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 16); };
+const unit = sym => sym && sym.endsWith("-USD") ? "BTC" : "shares";
+const qtyFmt = (q, sym) => (+q).toLocaleString("en-US", { maximumFractionDigits: sym && sym.endsWith("-USD") ? 6 : 3 });
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 2200); }
+
+// ---------------------------------------------------------------- data loading
+let D = null, isDemo = false, loadErr = "";
+function dataUrl() {
+  if (settings.url) return settings.url;
+  const h = location.hostname;
+  if (h.endsWith(".github.io")) {
+    const owner = h.split(".")[0], repo = location.pathname.split("/").filter(Boolean)[0] || (owner + ".github.io");
+    return `https://raw.githubusercontent.com/${owner}/${repo}/data/data.json`;
+  }
+  return "data.json";
+}
+async function load(manual) {
+  try {
+    const r = await fetch(dataUrl() + (dataUrl().includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    D = await r.json(); isDemo = false; loadErr = "";
+    if (manual) toast("Updated");
+  } catch (e) {
+    loadErr = String(e.message || e);
+    if (!D || isDemo) {
+      try { D = JSON.parse($("#demo-data").textContent); isDemo = true; } catch { D = null; }
+    }
+    if (manual) toast("Couldn't reach the scanner");
+  }
+  render();
+}
+
+// ---------------------------------------------------------------- charts (inline SVG)
+function sparkline(vals, opts = {}) {
+  const v = (vals || []).filter(x => x != null);
+  if (v.length < 2) return `<div class="spark empty small">No chart yet</div>`;
+  const W = 600, H = 84, p = 4;
+  const lines = [opts.entry, opts.stop].filter(x => x != null);
+  let lo = Math.min(...v, ...lines), hi = Math.max(...v, ...lines); if (hi === lo) { hi += 1; lo -= 1; }
+  const x = i => p + i * (W - 2 * p) / (v.length - 1), y = k => H - p - (k - lo) * (H - 2 * p) / (hi - lo);
+  const d = v.map((k, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(k).toFixed(1)).join("");
+  const col = v[v.length - 1] >= v[0] ? "var(--green)" : "var(--red)";
+  const hl = (val, c) => val == null ? "" : `<line x1="0" x2="${W}" y1="${y(val)}" y2="${y(val)}" stroke="${c}" stroke-dasharray="5 5" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Price chart">
+    <path d="${d} L${x(v.length - 1)} ${H} L${x(0)} ${H}Z" fill="${col}" opacity=".08"/>
+    <path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    ${hl(opts.entry, "var(--blue)")}${hl(opts.stop, "var(--red)")}
+    </svg>${opts.entry != null ? `<div class="tiny muted" style="margin:-2px 0 6px"><span style="color:var(--blue)">- - entry ${money(opts.entry)}</span> &nbsp; <span style="color:var(--red)">- - stop ${money(opts.stop)}</span></div>` : ""}`;
+}
+function pnlChart(points) {
+  if (points.length < 2) return `<div class="empty small">Close a few trades to see your P&amp;L curve.</div>`;
+  const W = 600, H = 150, p = 8, v = points.map(q => q.v);
+  let lo = Math.min(0, ...v), hi = Math.max(0, ...v); if (hi === lo) hi += 1;
+  const x = i => p + i * (W - 2 * p) / (v.length - 1), y = k => H - p - (k - lo) * (H - 2 * p) / (hi - lo);
+  const d = v.map((k, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(k).toFixed(1)).join("");
+  const col = v[v.length - 1] >= 0 ? "var(--green)" : "var(--red)";
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:150px;display:block;margin-top:8px" preserveAspectRatio="none">
+    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    ${v.map((k, i) => `<circle cx="${x(i)}" cy="${y(k)}" r="3" fill="${col}"/>`).join("")}</svg>`;
+}
+
+// ---------------------------------------------------------------- render
+const mkt = sym => (D?.markets || []).find(m => m.symbol === sym) || {};
+const priceOf = sym => mkt(sym).price;
+
+function render() {
+  if (!D) { $("#status").textContent = "No data"; return; }
+  // status pill + banners
+  const st = $("#status"), age = (Date.now() - new Date(D.generated)) / 60000, banners = [];
+  if (isDemo) {
+    st.className = "pill demo"; st.textContent = "Demo";
+    banners.push(`<div class="banner info"><b>Demo data.</b> ${location.hostname.endsWith(".github.io")
+      ? "The scanner hasn't published yet. Run the “scan” workflow once in GitHub → Actions." : "Open this page from your GitHub Pages link to see live signals."}</div>`);
+  } else if (age > (D.stale_after_minutes || 45) && marketHours()) {
+    st.className = "pill stale"; st.textContent = "Updated " + when(D.generated);
+    banners.push(`<div class="banner warn">The scanner hasn't run in ${Math.round(age)} minutes. GitHub sometimes delays scheduled runs; check the Actions tab if this lasts.</div>`);
+  } else { st.className = "pill live"; st.textContent = "Updated " + when(D.generated); }
+  if (D.model?.halted) banners.push(`<div class="banner bad"><b>Daily loss limit hit.</b> No new buy ideas until tomorrow.</div>`);
+  if (!isDemo && D.email_on === false) banners.push(`<div class="banner warn">Email alerts are off: add the Gmail secrets in GitHub (see README).</div>`);
+  $("#banners").innerHTML = banners.join("");
+  renderSignals(); renderMarkets(); renderJournal(); renderFeed();
+}
+function marketHours() {
+  const n = new Date(new Date().toLocaleString("en-US", tz)), m = n.getHours() * 60 + n.getMinutes();
+  return n.getDay() > 0 && n.getDay() < 6 && m >= 570 && m <= 960;
+}
+
+function sizeLine(sym, pctSize, px) {
+  if (pctSize == null) return "";
+  const a = +settings.acct;
+  if (!a) return `Size: <b>${pct(pctSize, false, 1)}</b> of your account <a href="#" data-act="settings" class="tiny">add account size</a>`;
+  const dollars = a * pctSize;
+  return `Size: <b>${money(dollars, 0)}</b> (${qtyFmt(dollars / px, sym)} ${unit(sym)}) · ${pct(pctSize, false, 1)} of ${money(a, 0)}`;
+}
+
+let alertFilter = "all";
+function renderSignals() {
+  const m = D.model || {};
+  $("#modelStats").innerHTML = [
+    ["Open ideas", (D.ideas || []).length],
+    ["Model today", `<span class="${cls(m.today)}">${pct(m.today)}</span>`],
+    ["Win rate", m.win_rate == null ? "–" : pct(m.win_rate, false, 0)],
+    ["Model all-time", `<span class="${cls(m.equity / m.start - 1)}">${pct(m.equity / m.start - 1)}</span>`],
+  ].map(([k, v]) => `<div class="stat"><b class="num">${v}</b><span>${k}</span></div>`).join("");
+
+  const ideas = D.ideas || [];
+  $("#ideas").innerHTML = ideas.length ? ideas.map(i => {
+    const px = i.price ?? i.entry, r = px / i.entry - 1, mk = mkt(i.symbol);
+    const toStop = (px - i.stop) / px;
+    const taken = journal.some(j => !j.closed && j.symbol === i.symbol);
+    const fill = Math.max(0, Math.min(100, 100 * (px - i.stop) / (i.entry * 1.02 - i.stop)));
+    return `<div class="card idea"><div class="row between">
+      <div><div class="sym">${esc(i.symbol)}</div><div class="small muted">${esc(mk.name || "")} · ${esc(mk.strategy_label || "")} · since ${clock(i.opened)}</div></div>
+      <div style="text-align:right"><div class="num" style="font-size:19px;font-weight:750">${money(px)}</div><div class="num ${cls(r)}" style="font-weight:700">${pct(r)}</div></div></div>
+      <div class="levels num"><div><span>Entry</span><b>${money(i.entry)}</b></div><div><span>Stop (1%)</span><b class="down">${money(i.stop)}</b></div><div><span>Room to stop</span><b>${pct(toStop, false)}</b></div></div>
+      <div class="bar"><i style="width:${fill}%;background:${toStop < 0.003 ? "var(--red)" : "var(--green)"}"></i></div>
+      <div class="row between" style="margin-top:10px"><span class="small muted">${sizeLine(i.symbol, i.size_pct, px)}</span>
+      ${taken ? `<span class="chip BUY">In journal</span>` : `<button class="btn sm" data-act="log" data-sym="${esc(i.symbol)}" data-px="${i.entry}">I took this</button>`}</div></div>`;
+  }).join("") : `<div class="card empty">No open ideas right now. You'll get an email the moment one triggers.</div>`;
+
+  let list = [...(D.alerts || []), ...(D.summaries || [])].sort((a, b) => new Date(b.time) - new Date(a.time));
+  if (alertFilter === "trade") list = list.filter(a => ["BUY", "SELL", "STOP"].includes(a.type));
+  else if (alertFilter === "SUMMARY") list = list.filter(a => a.type === "SUMMARY");
+  const seen = store.get("ta_seen", null);
+  $("#alerts").innerHTML = list.length ? list.slice(0, 60).map(a => `
+    <details class="card alert"><summary>
+      <div class="row between"><span class="chip ${esc(a.type)}">${esc(a.type === "SUMMARY" ? "SUMMARY" : a.type)}</span><span class="tiny muted">${when(a.time)}</span></div>
+      <div class="t">${esc(a.title)}${seen && new Date(a.time) > new Date(seen) ? ' <span class="chip STOP" style="font-size:10px">NEW</span>' : ""}</div>
+      ${a.type === "BUY" ? `<div class="small muted" style="margin-top:3px">${sizeLine(a.symbol, a.size_pct, a.price)}</div>` : ""}
+    </summary><pre>${esc(a.text || "")}</pre>
+    ${a.type === "BUY" ? `<button class="btn sm green" data-act="log" data-sym="${esc(a.symbol)}" data-px="${a.price}" data-alert="${esc(a.id)}" data-size="${a.size_pct ?? ""}">Log this trade</button>` : ""}
+    </details>`).join("") : `<div class="card empty">No alerts yet.</div>`;
+  const unseen = (D.alerts || []).filter(a => ["BUY", "SELL", "STOP"].includes(a.type) && (!seen || new Date(a.time) > new Date(seen))).length;
+  const dot = $("#dotSignals"); dot.textContent = unseen; dot.style.display = unseen && seen ? "grid" : "none";
+}
+
+function exitPlan(m) {
+  const i = m.info || {};
+  if (m.strategy === "mean_reversion") return `<b>Exit plan:</b> sell when price gets back to its average (now ${money(i.mean)}), or by 3:45 PM ET.`;
+  if (m.strategy === "momentum_breakout") return `<b>Exit plan:</b> sell if an hourly candle closes below ${money(i.exit_level)} (10-hour low).`;
+  return `<b>Exit plan:</b> sell if the 20 EMA crosses below the 50 EMA (${money(i.ema_slow)}) or price closes below it.`;
+}
+function renderMarkets() {
+  const daily = D.daily || {}, ideas = Object.fromEntries((D.ideas || []).map(i => [i.symbol, i]));
+  $("#markets").innerHTML = (D.markets || []).map(m => {
+    const idea = ideas[m.symbol], vol = daily.vol?.[m.symbol], size = daily.size?.[m.symbol];
+    const c = Math.round((m.closeness || 0) * 100);
+    return `<div class="card mkt"><div class="top">
+      <div class="grow"><div class="name">${esc(m.name)} <span class="muted small">${esc(m.symbol)}</span></div>
+        <div class="small muted">${esc(m.strategy_label || "")} · ${esc(m.timeframe || "")} candles</div></div>
+      <div><div class="px num">${money(m.price)}</div><div class="num small ${cls(m.change)}" style="text-align:right;font-weight:650">${pct(m.change)} today</div></div></div>
+      ${sparkline(m.chart?.c, idea ? { entry: idea.entry, stop: idea.stop } : {})}
+      ${idea ? `<div class="chip BUY" style="margin-bottom:6px">Idea open from ${money(idea.entry)}</div>` : `
+      <div class="meter"><span class="tiny muted" style="width:92px">Signal closeness</span><div class="bar"><i style="width:${c}%;background:${c > 85 ? "var(--green)" : c > 55 ? "var(--amber)" : "var(--faint)"}"></i></div><span class="tiny num muted">${c}%</span></div>`}
+      <div class="small" style="margin-top:8px">${idea ? exitPlan(m) : esc(m.status || "")}</div>
+      <div class="tiny muted" style="margin-top:6px">Moves ~${vol == null ? "–" : pct(vol, false, 1)}/day · normal size ${size == null ? "–" : pct(size, false, 0)}${settings.acct && size ? " (" + money(settings.acct * size, 0) + ")" : ""}${m.updated ? " · " + when(m.updated) : ""}</div></div>`;
+  }).join("");
+  const C = daily.corr || {}, syms = Object.keys(C);
+  if (!syms.length) { $("#corr").innerHTML = `<div class="empty small">Shows up after the first morning scan.</div>`; return; }
+  const short = s => s.replace("-USD", "");
+  const color = v => v == null ? "transparent" : v >= 0.8 ? "var(--red-bg)" : v >= 0.5 ? "var(--amber-bg)" : "var(--surface2)";
+  $("#corr").innerHTML = `<table class="corr num"><tr><th></th>${syms.map(s => `<th>${short(s)}</th>`).join("")}</tr>${syms.map(a =>
+    `<tr><th>${short(a)}</th>${syms.map(b => { const v = C[a]?.[b]; return a === b ? `<td class="faint">–</td>` : `<td style="background:${color(v)}">${v == null ? "–" : v.toFixed(2)}</td>`; }).join("")}</tr>`).join("")}</table>`;
+}
+
+// ---------------------------------------------------------------- journal
+function jStats() {
+  const closed = journal.filter(j => j.closed), open = journal.filter(j => !j.closed);
+  const pnl = j => (j.exit - j.entry) * j.qty;
+  const wins = closed.filter(j => pnl(j) > 0), losses = closed.filter(j => pnl(j) <= 0);
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  const gw = sum(wins.map(pnl)), gl = -sum(losses.map(pnl));
+  const openPnl = sum(open.map(j => ((priceOf(j.symbol) ?? j.entry) - j.entry) * j.qty));
+  return { closed, open, pnl, realized: sum(closed.map(pnl)), winRate: closed.length ? wins.length / closed.length : null,
+    avgWin: wins.length ? gw / wins.length : null, avgLoss: losses.length ? -gl / losses.length : null,
+    pf: gl > 0 ? gw / gl : (gw > 0 ? Infinity : null), openPnl };
+}
+function renderJournal() {
+  const s = jStats();
+  $("#jStats").innerHTML = [
+    ["Realized P&L", `<span class="${cls(s.realized)}">${money(s.realized)}</span>`],
+    ["Open P&L", `<span class="${cls(s.openPnl)}">${money(s.openPnl)}</span>`],
+    ["Win rate", s.winRate == null ? "–" : pct(s.winRate, false, 0) + ` <span class="tiny muted">(${s.closed.length})</span>`],
+    ["Avg win / loss", s.avgWin == null && s.avgLoss == null ? "–" : `<span class="up">${s.avgWin == null ? "–" : money(s.avgWin, 0)}</span> / <span class="down">${s.avgLoss == null ? "–" : money(s.avgLoss, 0)}</span>`],
+  ].map(([k, v]) => `<div class="stat"><b class="num">${v}</b><span>${k}</span></div>`).join("");
+  const sorted = [...s.closed].sort((a, b) => new Date(a.closed) - new Date(b.closed));
+  let run = 0; const pts = [{ v: 0 }, ...sorted.map(j => ({ v: run += s.pnl(j) }))];
+  $("#jChart").innerHTML = pnlChart(sorted.length ? pts : []);
+  $("#jChartNote").textContent = s.pf == null ? "" : "Profit factor " + (s.pf === Infinity ? "∞" : s.pf.toFixed(2));
+  $("#jOpen").innerHTML = s.open.length ? s.open.map(j => {
+    const px = priceOf(j.symbol), r = px ? px / j.entry - 1 : null, stopHit = px != null && j.stop && px <= j.stop;
+    return `<div class="card"><div class="row between"><div><b style="font-size:17px">${esc(j.symbol)}</b>
+      <div class="small muted num">${qtyFmt(j.qty, j.symbol)} ${unit(j.symbol)} @ ${money(j.entry)} · ${clock(j.opened)}</div>
+      <div class="small muted num">Stop ${money(j.stop)}${j.note ? " · " + esc(j.note) : ""}</div></div>
+      <div style="text-align:right"><div class="num ${cls(r)}" style="font-weight:750">${px ? money((px - j.entry) * j.qty) : "–"}</div>
+      <div class="num small ${cls(r)}">${pct(r)}</div></div></div>
+      ${stopHit ? `<div class="banner bad" style="margin:10px 0 0">Price is at or below your stop. Make sure you're out.</div>` : ""}
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm primary" data-act="close" data-id="${j.id}">Close trade</button></div></div>`;
+  }).join("") : `<div class="card empty">No open trades. Tap “I took this” on an alert, or “+ Add trade”.</div>`;
+  const cl = [...s.closed].sort((a, b) => new Date(b.closed) - new Date(a.closed));
+  $("#jClosed").innerHTML = cl.length ? `<div class="card"><table class="tbl num">${cl.map(j => {
+    const p = s.pnl(j), r = j.exit / j.entry - 1;
+    return `<tr data-act="close" data-id="${j.id}" style="cursor:pointer"><td><b>${esc(j.symbol)}</b><div class="tiny muted">${clock(j.closed)}</div></td>
+      <td class="small muted">${money(j.entry)} → ${money(j.exit)}<div class="tiny">${qtyFmt(j.qty, j.symbol)} ${unit(j.symbol)}</div></td>
+      <td style="text-align:right" class="${cls(p)}"><b>${money(p)}</b><div class="tiny">${pct(r)}</div></td></tr>`;
+  }).join("")}</table></div>` : `<div class="card empty">Closed trades show up here with your win rate and P&amp;L.</div>`;
+}
+
+function openTradeDialog({ sym, px, alertId, sizePct } = {}) {
+  const f = $("#tradeForm"), syms = (D?.markets || []).map(m => m.symbol);
+  $("#tSymbol").innerHTML = syms.map(s => `<option ${s === sym ? "selected" : ""}>${esc(s)}</option>`).join("");
+  f.opened.value = localInput(new Date()); f.entry.value = px ? +(+px).toFixed(2) : (priceOf(syms[0]) ? +priceOf(syms[0]).toFixed(2) : ""); f.note.value = ""; f.alert.value = alertId || "";
+  const a = +settings.acct;
+  f.qty.value = a && sizePct && px ? +((a * sizePct) / px).toFixed(sym?.endsWith("-USD") ? 6 : 3) : "";
+  const upd = () => { const e = +f.entry.value; f.stop.value = e ? +(e * (1 - (D?.stop_loss_pct || 0.01))).toFixed(2) : "";
+    $("#tSizeHint").textContent = e && +f.qty.value ? `Position: ${money(e * f.qty.value)}. Loss at stop ≈ ${money(e * f.qty.value * (D?.stop_loss_pct || 0.01))}.` : (a && sizePct ? "" : "Tip: add your account size in Settings and the quantity fills in for you."); };
+  f.entry.oninput = upd; f.qty.oninput = upd; $("#tSymbol").onchange = () => { if (!px) { const q = priceOf($("#tSymbol").value); f.entry.value = q ? +q.toFixed(2) : ""; } upd(); };
+  upd(); $("#tradeTitle").textContent = sym ? `Log ${sym} trade` : "Log a trade";
+  $("#tradeDlg").showModal();
+}
+$("#tradeDlg").addEventListener("close", () => {
+  if ($("#tradeDlg").returnValue !== "ok") return;
+  const f = $("#tradeForm");
+  journal.push({ id: Math.random().toString(36).slice(2, 10), symbol: f.symbol.value, entry: +f.entry.value, qty: +f.qty.value,
+    stop: +f.stop.value || null, opened: new Date(f.opened.value).toISOString(), note: f.note.value.trim(), alert: f.alert.value || null });
+  saveJournal(); render(); toast("Trade saved");
+});
+let closingId = null;
+function openCloseDialog(id) {
+  const j = journal.find(x => x.id === id); if (!j) return; closingId = id;
+  const f = $("#closeForm");
+  f.exit.value = j.exit ?? priceOf(j.symbol) ?? ""; f.closed.value = localInput(j.closed || new Date());
+  $("#closeTitle").textContent = `${j.closed ? "Edit" : "Close"} ${j.symbol} trade`;
+  const upd = () => { const e = +f.exit.value; $("#closeHint").textContent = e ? `P&L: ${money((e - j.entry) * j.qty)} (${pct(e / j.entry - 1)})` : ""; };
+  f.exit.oninput = upd; upd(); $("#closeDlg").showModal();
+}
+$("#closeDlg").addEventListener("close", () => {
+  const v = $("#closeDlg").returnValue, j = journal.find(x => x.id === closingId), f = $("#closeForm");
+  if (!j) return;
+  if (v === "delete") { if (confirmDelete(j)) { journal = journal.filter(x => x !== j); saveJournal(); render(); toast("Deleted"); } return; }
+  if (v !== "ok") return;
+  j.exit = +f.exit.value; j.closed = new Date(f.closed.value).toISOString(); saveJournal(); render(); toast("Trade closed");
+});
+function confirmDelete(j) { return window.confirm(`Delete the ${j.symbol} trade? This can't be undone.`); }
+
+$("#exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: "trade-alerts", version: 1, exported: new Date().toISOString(), journal }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `trade-journal-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("#importFile").onchange = async e => {
+  try {
+    const j = JSON.parse(await e.target.files[0].text()), list = Array.isArray(j) ? j : j.journal;
+    if (!Array.isArray(list)) throw 0;
+    const have = new Set(journal.map(x => x.id)); let n = 0;
+    list.forEach(x => { if (x && x.id && x.symbol && !have.has(x.id)) { journal.push(x); n++; } });
+    saveJournal(); render(); toast(`Imported ${n} trade${n === 1 ? "" : "s"}`);
+  } catch { toast("That file isn't a journal backup"); }
+  e.target.value = "";
+};
+
+// ---------------------------------------------------------------- feed
+let feedTab = store.get("ta_feedtab", "x"), onlyMine = false;
+function linkify(t) {
+  return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|\s)(\$[A-Za-z]{1,6})\b/g, '$1<b>$2</b>');
+}
+function renderFeed() {
+  document.querySelectorAll("#feedTab button").forEach(b => b.classList.toggle("on", b.dataset.f === feedTab));
+  if (feedTab === "picks") return renderPicks();
+  if (feedTab === "apps") return renderApps();
+  const F = D.feed || {}, acc = F.accounts || [];
+  const links = acc.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px">${acc.map(a =>
+    `<a class="btn sm" href="https://x.com/${encodeURIComponent(a)}" target="_blank" rel="noopener">@${esc(a)}</a>`).join("")}</div>` : "";
+  if (!F.enabled && !isDemo) {
+    $("#feed").innerHTML = `<div class="card"><b>Trader feed is off</b><p class="small muted" style="margin:6px 0 0">
+      Reading posts from X costs about half a cent each, so the feed only turns on once you add an X API token (see README → Trader feed).
+      Until then, tap an account to open it on X.</p>${links}</div>`;
+    return;
+  }
+  let posts = F.posts || [];
+  if (onlyMine) posts = posts.filter(p => (p.tags || []).length);
+  const head = `<div class="row between tiny muted" style="margin:0 4px 8px"><span>Following ${acc.length} account${acc.length === 1 ? "" : "s"} ·
+    <a href="#" data-act="mine">${onlyMine ? "show all posts" : "only posts about my markets"}</a></span>
+    <span>${F.cap ? `${F.read_today || 0}/${F.cap} posts read today` : ""}</span></div>${F.error ? `<div class="banner warn">${esc(F.error)}</div>` : ""}`;
+  $("#feed").innerHTML = head + (posts.length ? posts.map(p => `<div class="card post"><div class="row">
+      <div class="av">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc((p.name || p.user || "?")[0])}</div>
+      <div class="grow"><div class="who">${esc(p.name)} <span class="muted small" style="font-weight:400">@${esc(p.user)}</span></div>
+      <div class="tiny muted">${p.time ? when(p.time) : ""}</div></div></div>
+      <div class="text">${linkify(p.text)}</div>
+      <div class="row between"><div>${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+      <div class="tiny muted">♥ ${p.likes ?? 0} · ⟲ ${p.reposts ?? 0}${p.url ? ` · <a href="${esc(p.url)}" target="_blank" rel="noopener">Open on X</a>` : ""}</div></div></div>`).join("")
+    : `<div class="card empty">${onlyMine ? "No recent posts mention your markets." : "No posts yet. The feed refreshes about once an hour."}</div>`) + (links ? `<div class="card"><div class="small muted">Open on X</div>${links}</div>` : "");
+}
+
+function renderPicks() {
+  const N = D.news || {}, items = N.items || [];
+  const pinned = items.filter(i => i.pinned), rest = items.filter(i => !i.pinned);
+  const card = (i, big) => `<a class="card" href="${esc(i.url)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit">
+      <div class="row between"><span class="chip PICK">${esc(i.feed)}</span><span class="tiny muted">${i.time ? when(i.time) : ""}</span></div>
+      <div style="font-weight:${big ? 750 : 650};font-size:${big ? 17 : 15}px;margin-top:6px">${esc(i.title)}</div>
+      <div class="tiny muted" style="margin-top:4px">${esc(i.source || "Action Network")} · tap to read</div></a>`;
+  $("#feed").innerHTML = (N.error ? `<div class="banner warn">${esc(N.error)}</div>` : "") +
+    `<h2 style="margin-top:4px">🎯 Kalshi Trade of the Day</h2>` +
+    (pinned.length ? card(pinned[0], true) + (pinned.length > 1 ? `<details class="card"><summary class="small muted" style="cursor:pointer">Earlier Trades of the Day (${pinned.length - 1})</summary>${pinned.slice(1).map(i => card(i)).join("")}</details>` : "")
+      : `<div class="card empty small">None posted in the last 3 weeks. Action Network doesn't post one every day; you'll get an email when a new one appears.</div>`) +
+    `<h2>More Kalshi picks from Action Network</h2>` +
+    (rest.length ? rest.slice(0, 30).map(i => card(i)).join("") : `<div class="card empty small">Nothing yet. Checked about once an hour.</div>`) +
+    `<p class="tiny muted" style="margin:10px 4px">These are Action Network's picks, not this app's signals. Kalshi contracts can lose 100% of what you put in.</p>`;
+}
+function renderApps() {
+  const L = D.social_links || [];
+  $("#feed").innerHTML = `<p class="small muted" style="margin:0 4px 10px">Kalshi Social and Robinhood Social only live inside their apps and don't offer a public feed, so they can't be pulled in here. These open them in one tap.</p>` +
+    L.map(l => `<div class="card row between"><div class="grow"><b>${esc(l.name)}</b><div class="small muted">${esc(l.note || "")}</div></div>
+      <a class="btn primary sm" href="${esc(l.url)}" target="_blank" rel="noopener">Open</a></div>`).join("");
+}
+
+// ---------------------------------------------------------------- settings
+$("#settingsBtn").onclick = () => { const f = $("#setForm"); f.acct.value = settings.acct || ""; f.url.value = settings.url || ""; f.theme.value = settings.theme || ""; $("#setDlg").showModal(); };
+$("#setDlg").addEventListener("close", () => {
+  if ($("#setDlg").returnValue !== "ok") return;
+  const f = $("#setForm"), urlChanged = (f.url.value.trim() !== settings.url);
+  settings.acct = +f.acct.value > 0 ? +f.acct.value : null; settings.url = f.url.value.trim(); settings.theme = f.theme.value;
+  if (settings.theme) document.documentElement.dataset.theme = settings.theme; else delete document.documentElement.dataset.theme;
+  store.set("ta_settings", settings); urlChanged ? load(true) : render(); toast("Saved");
+});
+
+// ---------------------------------------------------------------- navigation + actions
+function show(v) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  store.set("ta_tab", v); window.scrollTo(0, 0);
+  if (v === "signals" && D && !isDemo) setTimeout(() => store.set("ta_seen", D.generated), 4000);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+const segs = (id, fn) => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); fn(b.dataset.f); render(); });
+segs("#alertFilter", f => alertFilter = f); segs("#feedTab", f => { feedTab = f; store.set("ta_feedtab", f); });
+document.body.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  if (el.dataset.act === "log") { e.preventDefault(); openTradeDialog({ sym: el.dataset.sym, px: +el.dataset.px, alertId: el.dataset.alert, sizePct: +el.dataset.size || (D.ideas || []).find(i => i.symbol === el.dataset.sym)?.size_pct }); }
+  if (el.dataset.act === "close") openCloseDialog(el.dataset.id);
+  if (el.dataset.act === "settings") { e.preventDefault(); $("#settingsBtn").click(); }
+  if (el.dataset.act === "mine") { e.preventDefault(); onlyMine = !onlyMine; renderFeed(); }
+});
+$("#refreshBtn").onclick = () => load(true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 120000);
+show(store.get("ta_tab", "signals"));
+load();
+})();
+</script>
+</body>
+</html>
